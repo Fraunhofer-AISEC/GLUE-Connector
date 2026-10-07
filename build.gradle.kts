@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import net.pwall.json.kotlin.codegen.gradle.JSONSchemaCodegen
 import net.pwall.json.kotlin.codegen.gradle.JSONSchemaCodegenPlugin
 import net.pwall.json.kotlin.codegen.gradle.JSONSchemaCodegenTask
@@ -80,6 +81,12 @@ dependencies {
     implementation(libs.ktor.server.defaultHeaders)
     implementation(libs.flyway.core)
     implementation(libs.flyway.database.duckdb)
+
+    implementation("io.ktor:ktor-server-status-pages:3.3.3")
+    implementation("com.nimbusds:nimbus-jose-jwt:9.37.3")
+    implementation("com.google.crypto.tink:tink:1.14.0")
+    implementation("io.github.novacrypto:Base58:2022.01.17")
+
     // Parsson is the default implementation for jakarta.json-api 2.1.3
     runtimeOnly(libs.parsson)
 
@@ -167,6 +174,12 @@ tasks.withType<JSONSchemaCodegenTask>().configureEach {
         .withPropertyName("schemaFiles")
         .withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.dir(layout.buildDirectory.dir("generated-sources/kotlin"))
+}
+
+tasks.withType<KotlinCompile>().configureEach {
+    compilerOptions {
+        freeCompilerArgs = listOf("-Xcontext-parameters")
+    }
 }
 
 tasks {

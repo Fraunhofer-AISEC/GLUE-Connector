@@ -1,0 +1,25 @@
+package de.fraunhofer.aisec.glue.auth.waltid
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties
+import com.fasterxml.jackson.databind.JsonNode
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class WaltPresentedCredential(
+    val format: String? = null,
+    val issuer: String? = null,
+    val credentialData: JsonNode? = null,
+    val originalCredentialData: JsonNode? = null,
+    val disclosures: List<WaltDisclosure> = emptyList(),
+) {
+
+    val claims: Map<String, JsonNode>
+        get() = credentialData?.properties()
+            ?.filterNot { it.key in RESERVED }
+            ?.associate { it.key to it.value }
+            ?: emptyMap()
+
+    private companion object {
+        val RESERVED = setOf("_sd", "_sd_alg", "cnf", "iss", "iat", "nbf", "exp", "vct", "id")
+    }
+
+}

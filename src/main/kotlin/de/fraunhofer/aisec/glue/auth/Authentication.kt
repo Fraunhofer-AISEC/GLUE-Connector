@@ -1,0 +1,117 @@
+package de.fraunhofer.aisec.glue.auth
+
+import de.fraunhofer.aisec.glue.auth.config.AuthConfig
+import de.fraunhofer.aisec.glue.auth.did.DIDTokenVerifier
+import de.fraunhofer.aisec.glue.auth.waltid.DefaultVerifierManager
+import de.fraunhofer.aisec.glue.auth.waltid.VerifierManager
+import io.ktor.client.*
+import io.ktor.client.engine.cio.*
+import io.ktor.client.plugins.*
+import io.ktor.client.plugins.contentnegotiation.*
+import io.ktor.http.*
+import io.ktor.serialization.jackson.*
+import io.ktor.server.application.*
+import io.ktor.server.auth.*
+import io.ktor.server.plugins.statuspages.*
+import io.ktor.server.response.*
+import io.ktor.server.routing.*
+import io.ktor.util.*
+import org.slf4j.LoggerFactory
+
+const val DID_AUTH = "did-auth"
+
+val TokenVerifierKey = AttributeKey<DIDTokenVerifier>("DIDTokenVerifier")
+val VerifierManagerKey = AttributeKey<VerifierManager>("VerifierManager")
+
+fun Application.installAuthentication(config: AuthConfig) {
+    val client = HttpClient(CIO) {
+        install(ContentNegotiation) { jackson() }
+    }
+
+    val tokenVerifier = DIDTokenVerifier(audience = config.identity.audience, config = config.jwt)
+    attributes[TokenVerifierKey] = tokenVerifier
+    authentication {
+        bearer(DID_AUTH) {
+            authenticate { credential ->
+                try {
+                    // throws exception on error (like invalid token)
+                    tokenVerifier.verify(credential.token, client)
+                } catch (ex: Exception) {
+                    application.log.warn("DID authentication failed", ex)
+                    return@authenticate null
+                }
+            }
+        }
+    }
+
+    attributes[VerifierManagerKey] = DefaultVerifierManager(config.walt, HttpClient(CIO) {
+        install(ContentNegotiation) { jackson() }
+        defaultRequest {
+            url(config.walt.verifierServer)
+        }
+    }, LoggerFactory.getLogger("waltid:verifier"))
+
+    install(StatusPages) {
+        installChallengeHandling()
+    }
+
+    routing {
+        addAuthenticationRoutes(config)
+    }
+}
+
+/**
+ * Identifies the occurrence of a challenge problem to the client.
+ *
+ * The verification session id is used rather than the [ChallengeRay]: it is server-generated and
+ * opaque, whereas a ray describes the entity being protected and would disclose it (a contract id,
+ * say) along with the implementing class name. Server-side logs tie the session id back to the ray
+ * and the client DID, so correlation is preserved without the response carrying either.
+ */
+private fun sessionInstance(sessionId: String) = "/auth/oid4vp/session/$sessionId"
+
+private fun StatusPagesConfig.installChallengeHandling() {
+    exception<VerificationChallengeException.Unauthenticated> { call, _ ->
+        call.response.header(HttpHeaders.WWWAuthenticate, """Bearer error="invalid_token"""")
+        call.respond(
+            HttpStatusCode.Unauthorized, ProblemDetail(
+            title = "Unauthenticated",
+            status = HttpStatusCode.Unauthorized.value,
+            detail = "A valid DID-bound bearer token is required",
+        ))
+    }
+
+    exception<VerificationChallengeException.PresentationRequired> { call, cause ->
+        call.response.header(
+            HttpHeaders.WWWAuthenticate,
+            """Bearer error="insufficient_scope",error_description="Verifiable credential presentation required"""",
+        )
+        call.respond(
+            HttpStatusCode.Forbidden, ProblemDetail.RequiredPresentation(
+            instance = sessionInstance(cause.session.id),
+            endpoint = sessionInstance(cause.session.id),
+            authorizationRequestUrl = cause.session.properAuthorizationRequestUrl ?: "",
+        ))
+    }
+
+    exception<VerificationChallengeException.PresentationFailed> { call, cause ->
+        call.respond(
+            HttpStatusCode.Forbidden, ProblemDetail(
+            title = "Presentation failed",
+            status = HttpStatusCode.Forbidden.value,
+            detail = "Credential presentation for this session failed and cannot be retried; start a new session",
+            instance = sessionInstance(cause.session.id),
+        ))
+    }
+
+    exception<VerificationChallengeException.SessionResolutionFailed> { call, cause ->
+        call.application.log.error("session resolution failure for ray '{}'", cause.ray.toString(), cause)
+        call.respond(
+            HttpStatusCode.ServiceUnavailable, ProblemDetail(
+            title = "Verification backend unavailable",
+            status = HttpStatusCode.ServiceUnavailable.value,
+            detail = "Could not reach the credential verification backend",
+        ))
+    }
+
+}
