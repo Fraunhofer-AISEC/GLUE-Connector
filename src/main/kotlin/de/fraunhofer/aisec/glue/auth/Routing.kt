@@ -7,6 +7,7 @@ import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentLength
 import io.ktor.http.contentType
 import io.ktor.http.content.OutgoingContent
@@ -26,19 +27,20 @@ fun Route.addAuthenticationRoutes(config: AuthConfig) = route("/auth") {
     val proxClient = HttpClient()
 
     route("/oid4vp/session/{id}") {
-        get("/request") {
-            val id = tryOrNull<IllegalArgumentException, UUID?> { call.parameters["id"]?.let(UUID::fromString) }
-            call.forward(proxClient, config.walt.verifierServer + "/verification-session/$id/request")
-        }
-        post("/request") {
-            val id = tryOrNull<IllegalArgumentException, UUID?> { call.parameters["id"]?.let(UUID::fromString) }
-            call.forward(proxClient, config.walt.verifierServer + "/verification-session/$id/request")
-        }
-        post("/response") {
-            val id = tryOrNull<IllegalArgumentException, UUID?> { call.parameters["id"]?.let(UUID::fromString) }
-            call.forward(proxClient, config.walt.verifierServer + "/verification-session/$id/response")
-        }
+        get("/request") { call.forwardToSession(proxClient, config, "request") }
+        post("/request") { call.forwardToSession(proxClient, config, "request") }
+        post("/response") { call.forwardToSession(proxClient, config, "response") }
     }
+}
+
+private suspend fun ApplicationCall.forwardToSession(client: HttpClient, config: AuthConfig, endpoint: String) {
+    val id = tryOrNull<IllegalArgumentException, UUID?> { parameters["id"]?.let(UUID::fromString) }
+        ?: return respond(HttpStatusCode.BadRequest, ProblemDetail(
+            status = HttpStatusCode.BadRequest.value,
+            title = "Invalid session id",
+            detail = "The session id must be a UUID",
+        ))
+    forward(client, "${config.walt.verifierServer}/verification-session/$id/$endpoint")
 }
 
 private suspend fun ApplicationCall.forward(client: HttpClient, target: String) {
