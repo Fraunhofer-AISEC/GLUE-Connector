@@ -1,16 +1,13 @@
 package de.fraunhofer.aisec.glue.ui
 
-import de.fraunhofer.iosb.odrl.OdrlOffer
-import de.fraunhofer.iosb.odrl.parser.OdrlParser
-import java.io.File
+import de.fraunhofer.aisec.glue.NegotiationTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class UIMappingTest {
     @Test
     fun `maps a policy with its constraints, pipeline and placeholders`() {
-        val offer = OdrlParser().mapper.readValue(File("test-containers/example-policy.json"), OdrlOffer::class.java)
-        val policy = offer.toContract().policy
+        val policy = NegotiationTest.exampleOffer.toContract().policy
         assertEquals(Policy.Type.Offer, policy.type)
         val (use, distribute) = policy.rules
         val deploy = use.duties.single()
