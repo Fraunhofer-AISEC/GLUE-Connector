@@ -81,11 +81,10 @@ dependencies {
     implementation(libs.ktor.server.defaultHeaders)
     implementation(libs.flyway.core)
     implementation(libs.flyway.database.duckdb)
-
-    implementation("io.ktor:ktor-server-status-pages:3.3.3")
-    implementation("com.nimbusds:nimbus-jose-jwt:9.37.3")
-    implementation("com.google.crypto.tink:tink:1.14.0")
-    implementation("io.github.novacrypto:Base58:2022.01.17")
+    implementation(libs.ktor.server.statusPages)
+    implementation(libs.nimbusJoseJwt)
+    implementation(libs.tink)
+    implementation(libs.base58)
 
     // Parsson is the default implementation for jakarta.json-api 2.1.3
     runtimeOnly(libs.parsson)

@@ -19,10 +19,13 @@ ktorm = "4.2.1"
 dbcp2 = "2.14.0"
 kotlinLogging = "8.0.6"
 jsonKotlinSchemaCodegen = "0.121"
-shadow = "9.2.2"
+shadow = "9.6.1"
 flyway = "13.12.1"
 flyway-duckdb = "10.26.2"
 cyclonedx = "3.5.1"
+nimbusJoseJwt = "9.37.3"
+tink = "1.14.0"
+base58 = "2022.01.17"
 
 [libraries]
 slf4j-api = { group = "org.slf4j", name = "slf4j-api", version.ref = "slf4j" }
@@ -44,6 +47,7 @@ ktor-server-auth = { group = "io.ktor", name = "ktor-server-auth", version.ref =
 ktor-server-test-host = { group = "io.ktor", name = "ktor-server-test-host", version.ref = "ktor" }
 ktor-server-callLogging = { group = "io.ktor", name = "ktor-server-call-logging", version.ref = "ktor" }
 ktor-server-defaultHeaders = { group = "io.ktor", name = "ktor-server-default-headers", version.ref = "ktor" }
+ktor-server-statusPages = { group = "io.ktor", name = "ktor-server-status-pages", version.ref = "ktor" }
 kotlin-test = { group = "org.jetbrains.kotlin", name = "kotlin-test", version.ref = "kotlin" }
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
@@ -66,6 +70,9 @@ kotlinLogging-jvm = { group = "io.github.oshai", name = "kotlin-logging-jvm", ve
 jsonKotlinSchemaCodegen = { group = "net.pwall.json", name = "json-kotlin-gradle", version.ref = "jsonKotlinSchemaCodegen" }
 flyway-core = { group = "org.flywaydb", name = "flyway-core", version.ref = "flyway" }
 flyway-database-duckdb = { group = "org.flywaydb", name = "flyway-database-duckdb", version.ref = "flyway-duckdb" }
+nimbusJoseJwt = { group = "com.nimbusds", name = "nimbus-jose-jwt", version.ref = "nimbusJoseJwt" }
+tink = { group = "com.google.crypto.tink", name = "tink", version.ref = "tink" }
+base58 = { group = "io.github.novacrypto", name = "Base58", version.ref = "base58" }
 
 [plugins]
 kotlin = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
