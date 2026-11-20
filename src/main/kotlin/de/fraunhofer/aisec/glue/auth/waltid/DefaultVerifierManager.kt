@@ -65,6 +65,10 @@ internal class DefaultVerifierManager(private val config: WaltConfig, private va
         return fetchSessionById(sessionId)
     }
 
+    override fun forgetSession(did: String, ray: ChallengeRay, query: Query) {
+        lookupCache.remove(Triple(did, ray, query))
+    }
+
     private suspend fun fetchSessionById(sessionId: String): WaltSessionInfo? {
         val response = client.get("/verification-session/$sessionId/info")
 

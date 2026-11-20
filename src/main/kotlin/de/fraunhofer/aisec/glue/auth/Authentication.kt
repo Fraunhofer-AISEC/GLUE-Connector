@@ -99,7 +99,7 @@ private fun StatusPagesConfig.installChallengeHandling() {
             HttpStatusCode.Forbidden, ProblemDetail(
             title = "Presentation failed",
             status = HttpStatusCode.Forbidden.value,
-            detail = "Credential presentation for this session failed and cannot be retried; start a new session",
+            detail = "Credential presentation for this session failed and cannot be retried; repeat the request to start a new session",
             instance = sessionInstance(cause.session.id),
         ))
     }

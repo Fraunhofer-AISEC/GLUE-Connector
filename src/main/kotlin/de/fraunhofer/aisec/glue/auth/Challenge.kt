@@ -72,6 +72,7 @@ suspend fun ApplicationCall.challenge(ray: ChallengeRay, query: Query): Presente
         }
         session.attempted && !session.reattemptable -> {
             log.warn("session '{}' for client '{}' failed and is not reattemptable", session.id, principal.did)
+            manager.forgetSession(principal.did, ray, query)
             throw VerificationChallengeException.PresentationFailed(session, ray)
         }
         else -> {

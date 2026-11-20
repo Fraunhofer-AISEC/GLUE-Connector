@@ -16,4 +16,10 @@ interface VerifierManager {
      */
     suspend fun fetchSession(did: String, ray: ChallengeRay, query: Query): WaltSessionInfo?
 
+    /**
+     * Forgets the current session of a given DID with associated ray information,
+     * so that the next challenge creates a new one.
+     */
+    fun forgetSession(did: String, ray: ChallengeRay, query: Query)
+
 }
