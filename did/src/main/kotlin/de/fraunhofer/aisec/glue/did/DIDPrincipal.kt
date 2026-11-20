@@ -1,4 +1,4 @@
-package de.fraunhofer.aisec.glue.auth.did
+package de.fraunhofer.aisec.glue.did
 
 data class DIDPrincipal(
     val did: String,

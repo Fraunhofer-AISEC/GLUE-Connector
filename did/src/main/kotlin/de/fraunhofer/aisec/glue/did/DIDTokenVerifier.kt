@@ -1,11 +1,10 @@
-package de.fraunhofer.aisec.glue.auth.did
+package de.fraunhofer.aisec.glue.did
 
 import com.nimbusds.jose.crypto.ECDSAVerifier
 import com.nimbusds.jose.crypto.Ed25519Verifier
 import com.nimbusds.jose.jwk.ECKey
 import com.nimbusds.jose.jwk.OctetKeyPair
 import com.nimbusds.jwt.SignedJWT
-import de.fraunhofer.aisec.glue.auth.config.JWTConfig
 import io.ktor.client.HttpClient
 import java.time.Instant
 

@@ -1,3 +1,3 @@
-package de.fraunhofer.aisec.glue.auth.did
+package de.fraunhofer.aisec.glue.did
 
 data class DIDDocument(val id: String, val verificationMethods: List<VerificationMethod>)

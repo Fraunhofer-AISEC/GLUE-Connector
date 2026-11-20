@@ -3,4 +3,5 @@ plugins {
 }
 rootProject.name = "container-pipeline"
 
+include("did")
 include("odrl-parser")

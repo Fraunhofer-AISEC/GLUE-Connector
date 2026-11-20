@@ -2,11 +2,11 @@ package de.fraunhofer.aisec.glue.auth
 
 import com.fasterxml.jackson.databind.JsonNode
 import de.fraunhofer.aisec.glue.auth.dcql.Query
-import de.fraunhofer.aisec.glue.auth.did.DIDPrincipal
 import de.fraunhofer.aisec.glue.auth.waltid.VerifierManager
 import de.fraunhofer.aisec.glue.auth.waltid.WaltPolicyResult
 import de.fraunhofer.aisec.glue.auth.waltid.WaltPresentedCredential
 import de.fraunhofer.aisec.glue.auth.waltid.WaltSessionInfo
+import de.fraunhofer.aisec.glue.did.DIDPrincipal
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.log
 import io.ktor.server.auth.principal

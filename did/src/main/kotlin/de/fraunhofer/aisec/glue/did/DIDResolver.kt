@@ -1,4 +1,4 @@
-package de.fraunhofer.aisec.glue.auth.did
+package de.fraunhofer.aisec.glue.did
 
 import com.nimbusds.jose.jwk.OctetKeyPair
 import com.nimbusds.jose.jwk.JWK

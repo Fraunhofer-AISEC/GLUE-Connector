@@ -1,4 +1,4 @@
-package de.fraunhofer.aisec.glue.auth.config
+package de.fraunhofer.aisec.glue.did
 
 /**
  * Validation limits for the self-signed DID bearer tokens presented by clients.

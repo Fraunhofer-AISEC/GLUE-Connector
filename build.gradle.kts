@@ -71,6 +71,7 @@ dependencies {
     implementation(libs.jackson.datatype.jsr310)
     implementation(libs.titaniumJsonLd)
     implementation(project(":odrl-parser"))
+    implementation(project(":did"))
     implementation(libs.duckdb)
     implementation(libs.ktorm.core)
     implementation(libs.ktorm.jackson)
@@ -83,8 +84,6 @@ dependencies {
     implementation(libs.flyway.database.duckdb)
     implementation(libs.ktor.server.statusPages)
     implementation(libs.nimbusJoseJwt)
-    implementation(libs.tink)
-    implementation(libs.base58)
 
     // Parsson is the default implementation for jakarta.json-api 2.1.3
     runtimeOnly(libs.parsson)

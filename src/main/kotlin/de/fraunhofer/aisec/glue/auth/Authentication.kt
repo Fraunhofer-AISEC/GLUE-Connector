@@ -1,9 +1,9 @@
 package de.fraunhofer.aisec.glue.auth
 
 import de.fraunhofer.aisec.glue.auth.config.AuthConfig
-import de.fraunhofer.aisec.glue.auth.did.DIDTokenVerifier
 import de.fraunhofer.aisec.glue.auth.waltid.DefaultVerifierManager
 import de.fraunhofer.aisec.glue.auth.waltid.VerifierManager
+import de.fraunhofer.aisec.glue.did.DIDTokenVerifier
 import io.ktor.client.*
 import io.ktor.client.engine.cio.*
 import io.ktor.client.plugins.*

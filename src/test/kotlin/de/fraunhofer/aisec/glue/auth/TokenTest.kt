@@ -1,7 +1,7 @@
 package de.fraunhofer.aisec.glue.auth
 
-import de.fraunhofer.aisec.glue.auth.did.DIDPrincipal
-import de.fraunhofer.aisec.glue.auth.did.DIDTokenIssuer
+import de.fraunhofer.aisec.glue.did.DIDPrincipal
+import de.fraunhofer.aisec.glue.did.DIDTokenIssuer
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText

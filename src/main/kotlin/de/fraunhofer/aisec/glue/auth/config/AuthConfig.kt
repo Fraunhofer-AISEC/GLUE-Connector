@@ -1,5 +1,7 @@
 package de.fraunhofer.aisec.glue.auth.config
 
+import de.fraunhofer.aisec.glue.did.JWTConfig
+
 /**
  * Root of the authentication configuration.
  */

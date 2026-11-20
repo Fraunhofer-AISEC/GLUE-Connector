@@ -2,9 +2,9 @@ package de.fraunhofer.aisec.glue.auth
 
 import de.fraunhofer.aisec.glue.auth.config.AuthConfig
 import de.fraunhofer.aisec.glue.auth.config.IdentityConfig
-import de.fraunhofer.aisec.glue.auth.config.JWTConfig
 import de.fraunhofer.aisec.glue.auth.config.WaltConfig
-import de.fraunhofer.aisec.glue.auth.did.DIDFactory
+import de.fraunhofer.aisec.glue.did.DIDFactory
+import de.fraunhofer.aisec.glue.did.JWTConfig
 
 object TestConfig {
 

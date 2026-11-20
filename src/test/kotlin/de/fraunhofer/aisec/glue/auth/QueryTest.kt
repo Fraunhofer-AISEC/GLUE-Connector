@@ -3,7 +3,7 @@ package de.fraunhofer.aisec.glue.auth
 import de.fraunhofer.aisec.glue.auth.client.ChallengeHandler
 import de.fraunhofer.aisec.glue.auth.dcql.Query
 import de.fraunhofer.aisec.glue.auth.dcql.query
-import de.fraunhofer.aisec.glue.auth.did.DIDTokenIssuer
+import de.fraunhofer.aisec.glue.did.DIDTokenIssuer
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation as ClientContentNegotation
