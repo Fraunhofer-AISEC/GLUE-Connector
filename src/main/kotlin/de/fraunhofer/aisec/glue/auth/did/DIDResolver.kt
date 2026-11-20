@@ -3,8 +3,9 @@ package de.fraunhofer.aisec.glue.auth.did
 import com.nimbusds.jose.jwk.OctetKeyPair
 import com.nimbusds.jose.jwk.JWK
 import io.ktor.client.*
-import io.ktor.client.call.*
+import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.request.*
+import io.ktor.client.statement.*
 import kotlinx.serialization.json.*
 import io.github.novacrypto.base58.Base58
 
@@ -72,8 +73,10 @@ object DIDResolver {
             "https://$path/.well-known/did.json"
         }
 
-        val json = httpClient.get(url).body<JsonObject>()
-        return parseDidDocument(json)
+        val json = Json.parseToJsonElement(httpClient.get(url) { expectSuccess = true }.bodyAsText())
+        val document = parseDidDocument(json.jsonObject)
+        require(document.id == did) { "DID document at $url belongs to ${document.id}, not $did" }
+        return document
     }
 
     private fun parseDidDocument(json: JsonObject): DIDDocument {
