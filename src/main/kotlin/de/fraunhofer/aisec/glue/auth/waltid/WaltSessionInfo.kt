@@ -7,6 +7,7 @@ import com.fasterxml.jackson.annotation.JsonProperty
 import com.fasterxml.jackson.databind.JsonNode
 import de.fraunhofer.aisec.glue.auth.dcql.Query
 import kotlinx.serialization.SerialName
+import java.time.Instant
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class WaltSessionInfo(
@@ -35,7 +36,7 @@ data class WaltSessionInfo(
         get() = authorizationRequestUrl ?: bootstrapAuthorizationRequestUrl ?: fullAuthorizationRequestUrl
 
     val isExpired: Boolean
-        get() = status == Status.EXPIRED
+        get() = status == Status.EXPIRED || !isVerified && expirationDate?.let { Instant.parse(it) < Instant.now() } == true
 
     val isVerified: Boolean
         get() = status == Status.SUCCESSFUL
