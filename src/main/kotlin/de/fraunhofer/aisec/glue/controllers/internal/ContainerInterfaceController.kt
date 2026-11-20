@@ -23,6 +23,7 @@ import de.fraunhofer.aisec.glue.negotiation.toOffer
 import de.fraunhofer.aisec.glue.pipeline.PipelineManager
 import de.fraunhofer.aisec.glue.pipeline.RemotePipelineManager
 import de.fraunhofer.aisec.glue.policy.PolicyEngine
+import de.fraunhofer.aisec.glue.ui.*
 import de.fraunhofer.iosb.odrl.OdrlIdentifiers
 import de.fraunhofer.iosb.odrl.OdrlParty
 import de.fraunhofer.iosb.odrl.glue.GlueValueProcessor
@@ -77,6 +78,7 @@ class ContainerInterfaceController(
                 }
 
                 pipeline.placeholderValues.putAll(parameters)
+                UIController.publish { PipelineUpdated(pipeline.toUI()) }
                 call.respond(HttpStatusCode.Created)
             }
 
@@ -231,6 +233,7 @@ class ContainerInterfaceController(
 
                         val negotiationResult = negotiation.awaitCompletion()
                         callingPipeline.addContract(destinationHost, negotiationResult)
+                        UIController.publish { PipelineUpdated(callingPipeline.toUI()) }
                         negotiationResult
                     }
 
@@ -254,6 +257,7 @@ class ContainerInterfaceController(
                             callingPipeline.targetId,
                         )
                     callingPipeline.addRemotePipeline(remotePipeline)
+                    UIController.publish { PipelineUpdated(callingPipeline.toUI()) }
 
                     call.respond(remotePipeline.ports.map { p -> mapOf("endpoint" to p.hostAddress, "protocol" to p.protocol.uppercase()) })
                 }

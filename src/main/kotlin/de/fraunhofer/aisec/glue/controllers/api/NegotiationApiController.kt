@@ -20,6 +20,7 @@ import de.fraunhofer.aisec.glue.models.api.NegotiationCreationRequest
 import de.fraunhofer.aisec.glue.models.api.NegotiationInfoResponse
 import de.fraunhofer.aisec.glue.negotiation.NegotiationManager
 import de.fraunhofer.aisec.glue.pipeline.PipelineManager
+import de.fraunhofer.aisec.glue.ui.*
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.http.*
 import io.ktor.server.plugins.*
@@ -95,6 +96,7 @@ class NegotiationApiController(
 
                             val peerUrl = URI(peerUrl)
                             pipeline.addContract("${peerUrl.host}:${peerUrl.port}", contract)
+                            UIController.publish { PipelineUpdated(pipeline.toUI()) }
                         }
                     }
 

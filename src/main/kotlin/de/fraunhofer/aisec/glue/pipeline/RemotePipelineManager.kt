@@ -19,6 +19,7 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import de.fraunhofer.aisec.glue.Utils.makeHttpException
 import de.fraunhofer.aisec.glue.models.pipeline.PipelineCreateRequest
 import de.fraunhofer.aisec.glue.models.pipeline.PipelineCreateResponse
+import de.fraunhofer.aisec.glue.ui.*
 import de.fraunhofer.iosb.odrl.OdrlIdentifiers
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.client.*
@@ -99,6 +100,7 @@ class RemotePipelineManager(
 
         remotePipelines[pipelineId] = pipeline
         lookupByContract[Triple(contractId, targetId, actionId)] = pipeline
+        UIController.publish { RemotePipelineCreated(pipeline.toUI()) }
 
         return pipeline
     }
@@ -156,6 +158,7 @@ class RemotePipelineManager(
                 //  somehow.
                 remotePipelines.remove(candidate.id)
                 lookupByContract.remove(Triple(candidate.contractId, candidate.targetId, candidate.actionId))
+                UIController.publish { RemotePipelineRemoved(candidate.id) }
             }
             createUnlocked(peerUrl, contractId, targetId, actionId)
         }
@@ -168,6 +171,7 @@ class RemotePipelineManager(
             }
             remotePipelines.remove(pipelineId)?.let {
                 lookupByContract.remove(Triple(it.contractId, it.targetId, it.actionId))
+                UIController.publish { RemotePipelineRemoved(pipelineId) }
                 val stopSuccessful = it.stop()
                 LOG.atDebug {
                     message = "Remote pipeline removed successfully"

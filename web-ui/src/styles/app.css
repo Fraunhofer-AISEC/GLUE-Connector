@@ -1,0 +1,246 @@
+/* Layout */
+.shell {
+	display: grid;
+	grid-template-areas:
+		"navbar navbar"
+		"sidebar content";
+	grid-template-rows: auto 1fr;
+	grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+	min-height: 100vh;
+}
+
+.content {
+	display: flex;
+	flex-direction: column;
+	grid-area: content;
+	gap: var(--space-6);
+	min-width: 0;
+	padding: var(--space-6) var(--space-8) var(--space-12);
+}
+
+.connecting {
+	display: grid;
+	place-content: center;
+	justify-items: center;
+	gap: var(--space-3);
+	min-height: 100vh;
+	padding: var(--space-4);
+	text-align: center;
+}
+
+@media (max-width: 60rem) {
+	.shell {
+		grid-template-areas:
+			"navbar"
+			"sidebar"
+			"content";
+		grid-template-rows: auto auto 1fr;
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.content {
+		padding: var(--space-4) var(--space-4) var(--space-8);
+	}
+}
+
+.grid {
+	display: grid;
+	grid-template-columns: repeat(
+		auto-fill,
+		minmax(min(100%, var(--grid-column)), 1fr)
+	);
+	align-items: start;
+	gap: var(--grid-gap);
+}
+
+.row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2);
+}
+
+.toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-3);
+}
+
+.toolbar > input {
+	max-width: 24rem;
+}
+
+.toolbar > select {
+	width: auto;
+}
+
+.table-scroll {
+	overflow-x: auto;
+}
+
+td time {
+	white-space: nowrap;
+}
+
+.empty {
+	padding: var(--space-6);
+	color: var(--color-text-muted);
+	text-align: center;
+}
+
+.mono {
+	font-family: var(--font-mono);
+	font-size: 0.9em;
+}
+
+.kv {
+	display: grid;
+	grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr);
+	gap: var(--space-2) var(--space-4);
+}
+
+.kv dt {
+	color: var(--color-text-muted);
+}
+
+.kv dd {
+	overflow-wrap: anywhere;
+}
+
+/* Forms */
+.field {
+	display: grid;
+	gap: var(--space-1);
+	margin: 0;
+}
+
+.field > :is(input, select, textarea) {
+	font-size: var(--font-size-base);
+	font-weight: var(--font-weight-normal);
+}
+
+.checkbox {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
+	margin: 0;
+	font-size: var(--font-size-base);
+	font-weight: var(--font-weight-normal);
+}
+
+fieldset {
+	display: grid;
+	gap: var(--space-3);
+	min-width: 0;
+	padding: var(--space-4);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius);
+}
+
+legend {
+	padding-inline: var(--space-2);
+	font-weight: var(--font-weight-medium);
+}
+
+textarea {
+	resize: vertical;
+}
+
+/* Button variants */
+button.icon {
+	padding: var(--space-1);
+	background: transparent;
+	color: var(--color-text-muted);
+}
+
+button.icon:hover {
+	background: var(--color-surface-muted);
+	color: var(--color-text);
+}
+
+button.plain {
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	color: inherit;
+	font-weight: inherit;
+}
+
+button.plain:hover {
+	background: none;
+	color: inherit;
+}
+
+/* Tones: badges, status dots and callouts */
+.badge,
+.dot,
+.callout,
+.neutral {
+	--tone: var(--color-text-muted);
+	--tone-subtle: var(--color-surface-muted);
+}
+
+.info {
+	--tone: var(--color-info);
+	--tone-subtle: var(--color-info-subtle);
+}
+
+.success {
+	--tone: var(--color-success);
+	--tone-subtle: var(--color-success-subtle);
+}
+
+.warning {
+	--tone: var(--color-warning);
+	--tone-subtle: var(--color-warning-subtle);
+}
+
+.danger {
+	--tone: var(--color-danger);
+	--tone-subtle: var(--color-danger-subtle);
+}
+
+.badge {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.125rem var(--space-2);
+	border-radius: 999px;
+	background: var(--tone-subtle);
+	color: var(--tone);
+	font-size: var(--font-size-sm);
+	font-weight: var(--font-weight-medium);
+	line-height: var(--line-height-tight);
+	white-space: nowrap;
+}
+
+.dot {
+	display: inline-block;
+	flex: none;
+	width: 0.625rem;
+	height: 0.625rem;
+	border-radius: 50%;
+	background: var(--tone);
+}
+
+.callout {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-3);
+	margin: 0;
+	padding: var(--space-3) var(--space-4);
+	border-left: 4px solid var(--tone);
+	border-radius: var(--radius);
+	background: var(--tone-subtle);
+}
+
+.pulse {
+	animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+	50% {
+		opacity: 0.35;
+	}
+}

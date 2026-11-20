@@ -1,0 +1,68 @@
+# Two connectors without ATLS and the web UI, driven by the Makefile next to it (gmake up).
+# The provider runs pipelines in its own Docker daemon, which shares its network namespace so that pipeline
+# containers reach the provider through their network gateway. The peer only negotiates and requests pipelines.
+
+x-connector: &connector
+    image: "${CONNECTOR_IMAGE:-glue-connector:dev}"
+    init: true
+
+services:
+    provider:
+        <<: *connector
+        command:
+            [
+                "-P:atls.enabled=false",
+                "-P:connector.identity=https://provider.demo",
+            ]
+        environment:
+            DOCKER_HOST: "tcp://127.0.0.1:2375"
+            PUBLIC_URL: "http://provider:8444"
+        ports:
+            - "${PROVIDER_PORT:-8090}:8080"
+
+    provider-docker:
+        image: "docker:29-dind"
+        privileged: true
+        network_mode: "service:provider"
+        environment:
+            DOCKER_TLS_CERTDIR: ""
+        # Named, so that `down -v` removes it even after the container was recreated
+        volumes:
+            - "provider-docker:/var/lib/docker"
+
+    peer:
+        <<: *connector
+        command:
+            ["-P:atls.enabled=false", "-P:connector.identity=https://peer.demo"]
+        environment:
+            PUBLIC_URL: "http://peer:8444"
+        ports:
+            - "${PEER_PORT:-8091}:8080"
+
+    ui:
+        image: "nginx:1.29-alpine"
+        depends_on: [provider]
+        volumes:
+            - "../dist:/usr/share/nginx/html:ro"
+        configs:
+            - source: nginx
+              target: /etc/nginx/conf.d/default.conf
+        ports:
+            - "${UI_PORT:-8000}:80"
+
+volumes:
+    provider-docker:
+
+configs:
+    nginx:
+        content: |
+            server {
+              listen 80;
+              root /usr/share/nginx/html;
+              location /ui/ws {
+                proxy_pass http://provider:8080;
+                proxy_http_version 1.1;
+                proxy_set_header Upgrade $$http_upgrade;
+                proxy_set_header Connection "upgrade";
+              }
+            }

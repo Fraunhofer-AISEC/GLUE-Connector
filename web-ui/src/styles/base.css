@@ -104,9 +104,12 @@ samp {
 }
 
 code {
-	padding: 0.1em 0.35em;
+	padding: 0.1em 0.4em;
+	border: 1px solid color-mix(in srgb, var(--color-border) 50%, transparent);
 	border-radius: var(--radius-sm);
-	background: var(--color-surface-muted);
+	background: color-mix(in srgb, var(--color-surface-muted) 50%, transparent);
+	box-decoration-break: clone;
+	-webkit-box-decoration-break: clone;
 }
 
 pre {
@@ -119,6 +122,7 @@ pre {
 
 pre code {
 	padding: 0;
+	border: 0;
 	background: none;
 }
 
@@ -192,8 +196,7 @@ button.danger:hover,
 	filter: brightness(0.92);
 }
 
-button:disabled,
-.button[aria-disabled="true"] {
+button:disabled {
 	opacity: 0.55;
 	cursor: not-allowed;
 	pointer-events: none;

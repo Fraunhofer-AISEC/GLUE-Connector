@@ -48,6 +48,7 @@ import de.fraunhofer.aisec.glue.pipeline.atls.AtlsParameter
 import de.fraunhofer.aisec.glue.pipeline.docker.DockerBackend
 import de.fraunhofer.aisec.glue.plugins.ClientEdcCompatTransformation
 import de.fraunhofer.aisec.glue.policy.PolicyEngine
+import de.fraunhofer.aisec.glue.ui.UIController
 import de.fraunhofer.iosb.odrl.parser.OdrlParser
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.client.*
@@ -66,6 +67,7 @@ import io.ktor.server.plugins.cors.routing.*
 import io.ktor.server.plugins.defaultheaders.*
 import io.ktor.server.request.*
 import io.ktor.server.routing.*
+import io.ktor.server.websocket.*
 import io.netty.handler.ssl.ClientAuth
 import io.netty.handler.ssl.JdkSslContext
 import kotlinx.coroutines.CoroutineDispatcher
@@ -74,6 +76,7 @@ import org.kodein.di.*
 import java.net.ConnectException
 import java.nio.file.Path
 import kotlin.math.pow
+import kotlin.time.Duration.Companion.seconds
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation as ClientContentNegotiation
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation as ServerContentNegotiation
 
@@ -223,6 +226,7 @@ val defaultDependencies by DI.Module {
                 instance(),
             )
         }
+    bind<UIController>() with singleton { UIController(instance(), instance(), instance()) }
     bind<AtlsConfig>() with singleton { instance<ConfigManager>().getConfig(::AtlsConfig) }
     bind<ContainerInterfaceController>() with
         singleton {
@@ -327,6 +331,7 @@ fun Application.moduleWithDeps(dependencies: DirectDI) {
     install(ServerContentNegotiation) {
         register(ContentType.Application.Json, dependencies.instance())
     }
+    install(WebSockets) { pingPeriod = 30.seconds }
     install(CallLogging) {
         level = org.slf4j.event.Level.TRACE
         format { call ->

@@ -25,6 +25,7 @@ import de.fraunhofer.aisec.glue.models.negotiation.NegotiationState
 import de.fraunhofer.aisec.glue.negotiation.Negotiation
 import de.fraunhofer.aisec.glue.negotiation.NegotiationManager
 import de.fraunhofer.aisec.glue.negotiation.edc.removeEdcPrefix
+import de.fraunhofer.aisec.glue.ui.*
 import de.fraunhofer.iosb.odrl.OdrlAgreement
 import de.fraunhofer.iosb.odrl.OdrlOffer
 import de.fraunhofer.iosb.odrl.OdrlParty
@@ -323,6 +324,7 @@ open class BuiltinNegotiationManager(
      */
     private suspend fun observeNegotiationState(negotiation: BuiltinNegotiation) {
         dataStore.addNegotiation(negotiation.data)
+        UIController.publish { NegotiationCreated(negotiation.data.toUI()) }
         negotiation.stateObservers.add { data ->
             LOG.atTrace {
                 message = "Observing negotiation state update"
@@ -330,10 +332,12 @@ open class BuiltinNegotiationManager(
             }
 
             dataStore.updateNegotiation(data)
+            UIController.publish { NegotiationUpdated(data.toUI()) }
 
             if (data.state == NegotiationState.FINALIZED) {
                 assert(data.contract != null && data.contract is OdrlAgreement)
                 dataStore.addContract(data.contract as OdrlAgreement)
+                UIController.publish { ContractCreated(data.contract.toContract()) }
             }
         }
         negotiations[negotiation.data.id] = negotiation

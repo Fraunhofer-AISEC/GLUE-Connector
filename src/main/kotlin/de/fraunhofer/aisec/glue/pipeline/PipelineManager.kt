@@ -20,6 +20,7 @@ import de.fraunhofer.aisec.glue.config.ConfigManager
 import de.fraunhofer.aisec.glue.config.ConnectorConfig
 import de.fraunhofer.aisec.glue.pipeline.atls.AtlsConfig
 import de.fraunhofer.aisec.glue.pipeline.atls.AtlsParameter
+import de.fraunhofer.aisec.glue.ui.*
 import de.fraunhofer.iosb.odrl.glue.GlueAtlsProxyConfiguration
 import de.fraunhofer.iosb.odrl.glue.GlueContainer
 import de.fraunhofer.iosb.odrl.glue.GlueContainerPipeline
@@ -166,6 +167,7 @@ class PipelineManager(
                 pipeline.start()
 
                 pipelines[name] = pipeline
+                UIController.publish { PipelineCreated(pipeline.toUI()) }
                 pipeline
             } catch (t: Throwable) {
                 pipeline.remove()
@@ -180,6 +182,7 @@ class PipelineManager(
                     message = "Removing pipeline locally"
                     payload = mapOf("pipelineName" to pipelineName)
                 }
+                UIController.publish { PipelineRemoved(pipelineName) }
                 pipeline.stop()
                 pipeline.remove()
                 pipeline.remotePipelines().forEach { remoteManager.delete(it.id) }
@@ -187,7 +190,7 @@ class PipelineManager(
             } != null
         }
 
-    suspend fun getPipelines(): Map<String, ContainerPipeline> = pipelineMutex.withLock { pipelines }
+    suspend fun getPipelines(): Map<String, ContainerPipeline> = pipelineMutex.withLock { pipelines.toMap() }
 
     suspend fun getPipelineStatus(id: String): Boolean =
         pipelineMutex.withLock {

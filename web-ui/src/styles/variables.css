@@ -18,12 +18,24 @@
 	--color-text: #1c2024;
 	--color-text-muted: #5c6670;
 
+	/* Navbar */
+	--color-navbar: var(--color-brand);
+	--color-on-navbar: #ffffff;
+	--color-navbar-pill: rgb(0 0 0 / 22%);
+	--color-navbar-success: #7ee2b4;
+	--color-navbar-warning: #ffd27a;
+	--color-navbar-danger: #ffb4ab;
+
 	/* Status */
 	--color-success: #1e7b4f;
-	--color-warning: #9a6400;
+	--color-success-subtle: #e6f4ec;
+	--color-warning: #8f5d00;
+	--color-warning-subtle: #fdf3e1;
 	--color-danger: #c62828;
+	--color-danger-subtle: #fdecec;
 	--color-on-danger: #ffffff;
 	--color-info: #1f5f8b;
+	--color-info-subtle: #e7f0f7;
 
 	/* Typography */
 	--font-sans:
@@ -65,6 +77,10 @@
 
 	/* Layout */
 	--content-max-width: 1280px;
+	--navbar-height: 3.5rem;
+	--sidebar-width: 15rem;
+	--grid-column: 26rem;
+	--grid-gap: var(--space-6);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -83,10 +99,14 @@
 		--color-text-muted: #9aa3ac;
 
 		--color-success: #4cc38a;
+		--color-success-subtle: #12291e;
 		--color-warning: #e0a63a;
+		--color-warning-subtle: #2c2312;
 		--color-danger: #f07272;
+		--color-danger-subtle: #351a1a;
 		--color-on-danger: #1a0b0b;
 		--color-info: #6cb4e6;
+		--color-info-subtle: #10263a;
 
 		--shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
 		--shadow: 0 1px 3px rgb(0 0 0 / 50%), 0 1px 2px rgb(0 0 0 / 40%);
