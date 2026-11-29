@@ -1,3 +1,18 @@
+/*
+ * Copyright 2026 Fraunhofer AISEC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package de.fraunhofer.aisec.glue.auth
 
 import com.fasterxml.jackson.databind.JsonNode
@@ -19,18 +34,25 @@ import io.ktor.utils.io.CancellationException
  *
  * Install a StatusPages handler for these (see below) to translate them into responses.
  */
-sealed class VerificationChallengeException(message: String) : RuntimeException(message) {
-
+sealed class VerificationChallengeException(
+    message: String,
+) : RuntimeException(message) {
     class Unauthenticated : VerificationChallengeException("request is missing a valid DID principal")
 
-    class PresentationRequired(val session: WaltSessionInfo, val ray: ChallengeRay)
-        : VerificationChallengeException("verifiable credential presentation required for session '${session.id}'")
+    class PresentationRequired(
+        val session: WaltSessionInfo,
+        val ray: ChallengeRay,
+    ) : VerificationChallengeException("verifiable credential presentation required for session '${session.id}'")
 
-    class PresentationFailed(val session: WaltSessionInfo, val ray: ChallengeRay)
-        : VerificationChallengeException("credential presentation for session '${session.id}' failed and cannot be reattempted")
+    class PresentationFailed(
+        val session: WaltSessionInfo,
+        val ray: ChallengeRay,
+    ) : VerificationChallengeException("credential presentation for session '${session.id}' failed and cannot be reattempted")
 
-    class SessionResolutionFailed(val ray: ChallengeRay, cause: Throwable)
-        : VerificationChallengeException("failed to resolve verification session for ray '$ray'") {
+    class SessionResolutionFailed(
+        val ray: ChallengeRay,
+        cause: Throwable,
+    ) : VerificationChallengeException("failed to resolve verification session for ray '$ray'") {
         init {
             initCause(cause)
         }
@@ -45,50 +67,59 @@ sealed class VerificationChallengeException(message: String) : RuntimeException(
  * **Note:** This is an expensive operation, involving multiple external API calls,
  * such as DID resolving and communication to the OpenID4VP backend.
  */
-suspend fun ApplicationCall.challenge(ray: ChallengeRay, query: Query): PresentedCredentials {
+suspend fun ApplicationCall.challenge(
+    ray: ChallengeRay,
+    query: Query,
+): PresentedCredentials {
     val manager = application.attributes[VerifierManagerKey]
     val log = application.log
     val principal = principal<DIDPrincipal>() ?: throw VerificationChallengeException.Unauthenticated()
 
     log.debug("challenging authenticated client '{}' for ray '{}'", principal.did, ray.toString())
 
-    val session = try {
-        manager.fetchSession(principal.did, ray, query)
-            ?.takeUnless { it.isExpired }
-            ?: manager.createSession(principal.did, ray, query).also {
-                log.debug("created verification session '{}' for client '{}'", it.id, principal.did)
-            }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        log.error("failed to resolve verification session for client '{}', ray '{}'", principal.did, ray.toString(), e)
-        throw VerificationChallengeException.SessionResolutionFailed(ray, e)
-    }
+    val session =
+        try {
+            manager
+                .fetchSession(principal.did, ray, query)
+                ?.takeUnless { it.isExpired }
+                ?: manager.createSession(principal.did, ray, query).also {
+                    log.debug("created verification session '{}' for client '{}'", it.id, principal.did)
+                }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log.error("failed to resolve verification session for client '{}', ray '{}'", principal.did, ray.toString(), e)
+            throw VerificationChallengeException.SessionResolutionFailed(ray, e)
+        }
 
     when {
         session.isVerified -> {
             log.debug("client '{}' satisfied verification session '{}'", principal.did, session.id)
             return PresentedCredentials(session.presentedCredentials)
         }
+
         session.attempted && !session.reattemptable -> {
             log.warn("session '{}' for client '{}' failed and is not reattemptable", session.id, principal.did)
             manager.forgetSession(principal.did, ray, query)
             throw VerificationChallengeException.PresentationFailed(session, ray)
         }
+
         else -> {
             log.debug(
                 "client '{}' has not completed session '{}' (status={})",
-                principal.did, session.id, session.status,
+                principal.did,
+                session.id,
+                session.status,
             )
             throw VerificationChallengeException.PresentationRequired(session, ray)
         }
     }
 }
 
-class PresentedCredentials(val byQueryId: Map<String, List<WaltPresentedCredential>>) {
-
-    operator fun get(queryId: String): WaltPresentedCredential? =
-        byQueryId[queryId]?.firstOrNull()
+class PresentedCredentials(
+    val byQueryId: Map<String, List<WaltPresentedCredential>>,
+) {
+    operator fun get(queryId: String): WaltPresentedCredential? = byQueryId[queryId]?.firstOrNull()
 
     val claims: Map<String, JsonNode>
         get() = byQueryId.values.flatten().fold(mutableMapOf()) { acc, c -> acc.apply { putAll(c.claims) } }
@@ -97,5 +128,4 @@ class PresentedCredentials(val byQueryId: Map<String, List<WaltPresentedCredenti
         byQueryId.entries.joinToString(prefix = "PresentedCredentials(", postfix = ")") { (queryId, creds) ->
             "$queryId=[${creds.joinToString("; ") { it.claims.keys.joinToString(", ") }}]"
         }
-
 }

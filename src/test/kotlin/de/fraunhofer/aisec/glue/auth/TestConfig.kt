@@ -1,3 +1,18 @@
+/*
+ * Copyright 2026 Fraunhofer AISEC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package de.fraunhofer.aisec.glue.auth
 
 import de.fraunhofer.aisec.glue.auth.config.AuthConfig
@@ -7,31 +22,32 @@ import de.fraunhofer.aisec.glue.did.DIDFactory
 import de.fraunhofer.aisec.glue.did.JWTConfig
 
 object TestConfig {
-
     fun createID() = DIDFactory.generate()
 
     fun createConfig(): AuthConfig {
         val id = createID()
         return AuthConfig.Static(
-            identity = IdentityConfig.Static(
-                audience = "http://localhost:8080/",
-                did = id.did,
-                key = id.jwk,
-            ),
-            jwt = JWTConfig.Static(
-                clockSkewSeconds = 30,
-                maxTokenDurationSeconds = 3600,
-            ),
-            walt = WaltConfig.Static(
-                verifierServer = "http://localhost:7004", // expected server, see ./auth-integration-test/
-                verifierUrlHost = "openid4vp://authorize",
-                verifierUrlPrefix = "http://verifier2:7004/verification-session",
-                walletServer = "http://localhost:7006", // expected server, see ./auth-integration-test/
-                walletId = System.getenv("WALLET_ID") ?: "",
-                walletKeyReference = System.getenv("KEY_ID") ?: "",
-                walletDidReference = "",
-            ),
+            identity =
+                IdentityConfig.Static(
+                    audience = "http://localhost:8080/",
+                    did = id.did,
+                    key = id.jwk,
+                ),
+            jwt =
+                JWTConfig.Static(
+                    clockSkewSeconds = 30,
+                    maxTokenDurationSeconds = 3600,
+                ),
+            walt =
+                WaltConfig.Static(
+                    verifierServer = "http://localhost:7004", // expected server, see ./auth-integration-test/
+                    verifierUrlHost = "openid4vp://authorize",
+                    verifierUrlPrefix = "http://verifier2:7004/verification-session",
+                    walletServer = "http://localhost:7006", // expected server, see ./auth-integration-test/
+                    walletId = System.getenv("WALLET_ID") ?: "",
+                    walletKeyReference = System.getenv("KEY_ID") ?: "",
+                    walletDidReference = "",
+                ),
         )
     }
-
 }

@@ -1,3 +1,18 @@
+/*
+ * Copyright 2026 Fraunhofer AISEC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package de.fraunhofer.aisec.glue.did
 
 import com.nimbusds.jose.crypto.ECDSAVerifier
@@ -13,8 +28,10 @@ data class DIDTokenVerifier(
     private val audience: String? = null,
     private val config: JWTConfig,
 ) {
-
-    suspend fun verify(token: String, httpClient: HttpClient): DIDPrincipal {
+    suspend fun verify(
+        token: String,
+        httpClient: HttpClient,
+    ): DIDPrincipal {
         val jwt = SignedJWT.parse(token)
         val claims = jwt.jwtClaimsSet
 
@@ -22,14 +39,16 @@ data class DIDTokenVerifier(
         require(did.startsWith("did:")) { "Issuer is not a DID: $did" }
 
         val document = resolver.resolve(did, httpClient)
-        val vm = document.verificationMethods.firstOrNull { it.publicKeyJwk != null }
-            ?: throw IllegalStateException("No verification method with JWK found in DID document")
+        val vm =
+            document.verificationMethods.firstOrNull { it.publicKeyJwk != null }
+                ?: throw IllegalStateException("No verification method with JWK found in DID document")
 
-        val verified = when (val jwk = vm.publicKeyJwk!!) {
-            is OctetKeyPair -> jwt.verify(Ed25519Verifier(jwk))
-            is ECKey -> jwt.verify(ECDSAVerifier(jwk))
-            else -> throw UnsupportedOperationException("Unsupported JWK type: ${jwk.keyType}")
-        }
+        val verified =
+            when (val jwk = vm.publicKeyJwk!!) {
+                is OctetKeyPair -> jwt.verify(Ed25519Verifier(jwk))
+                is ECKey -> jwt.verify(ECDSAVerifier(jwk))
+                else -> throw UnsupportedOperationException("Unsupported JWK type: ${jwk.keyType}")
+            }
         require(verified) { "JWT signature verification failed" }
 
         val now = Instant.now().epochSecond
@@ -52,8 +71,7 @@ data class DIDTokenVerifier(
         return DIDPrincipal(
             did = did,
             subject = claims.subject,
-            claims = claims.claims.mapValues { it.value ?: "" }
+            claims = claims.claims.mapValues { it.value ?: "" },
         )
     }
-
 }

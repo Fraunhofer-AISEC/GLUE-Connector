@@ -1,3 +1,18 @@
+/*
+ * Copyright 2026 Fraunhofer AISEC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package de.fraunhofer.aisec.glue.auth.waltid
 
 import com.fasterxml.jackson.databind.JsonNode
@@ -16,25 +31,27 @@ internal class DefaultWalletManager(
     private val log: Logger,
     override val walletId: UUID,
 ) : WalletManager {
-
     override suspend fun resolveRequest(request: PresentCredentialRequest): JsonNode? {
         log.debug("Resolving presentation request for wallet {}", walletId)
 
-        val response: HttpResponse = try {
-            client.post("/wallet/$walletId/credentials/present") {
-                setBody(request)
+        val response: HttpResponse =
+            try {
+                client.post("/wallet/$walletId/credentials/present") {
+                    setBody(request)
+                }
+            } catch (e: Exception) {
+                log.error("failed to reach wallet service for wallet {}", walletId, e)
+                return null
             }
-        } catch (e: Exception) {
-            log.error("failed to reach wallet service for wallet {}", walletId, e)
-            return null
-        }
 
         val rawBody = response.bodyAsText()
 
         if (!response.status.isSuccess()) {
             log.error(
                 "wallet service returned {} while presenting credentials for wallet {}: {}",
-                response.status, walletId, rawBody,
+                response.status,
+                walletId,
+                rawBody,
             )
             return null
         }
@@ -45,10 +62,11 @@ internal class DefaultWalletManager(
         } catch (e: Exception) {
             log.error(
                 "Could not parse wallet service response as JSON for wallet {}: {}",
-                walletId, rawBody, e,
+                walletId,
+                rawBody,
+                e,
             )
             return null
         }
     }
-
 }

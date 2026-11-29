@@ -1,3 +1,18 @@
+/*
+ * Copyright 2026 Fraunhofer AISEC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package de.fraunhofer.aisec.glue.auth
 
 import de.fraunhofer.aisec.glue.auth.config.AuthConfig
@@ -24,9 +39,10 @@ val TokenVerifierKey = AttributeKey<DIDTokenVerifier>("DIDTokenVerifier")
 val VerifierManagerKey = AttributeKey<VerifierManager>("VerifierManager")
 
 fun Application.installAuthentication(config: AuthConfig) {
-    val client = HttpClient(CIO) {
-        install(ContentNegotiation) { jackson() }
-    }
+    val client =
+        HttpClient(CIO) {
+            install(ContentNegotiation) { jackson() }
+        }
 
     val tokenVerifier = DIDTokenVerifier(audience = config.identity.audience, config = config.jwt)
     attributes[TokenVerifierKey] = tokenVerifier
@@ -44,12 +60,17 @@ fun Application.installAuthentication(config: AuthConfig) {
         }
     }
 
-    attributes[VerifierManagerKey] = DefaultVerifierManager(config.walt, HttpClient(CIO) {
-        install(ContentNegotiation) { jackson() }
-        defaultRequest {
-            url(config.walt.verifierServer)
-        }
-    }, LoggerFactory.getLogger("waltid:verifier"))
+    attributes[VerifierManagerKey] =
+        DefaultVerifierManager(
+            config.walt,
+            HttpClient(CIO) {
+                install(ContentNegotiation) { jackson() }
+                defaultRequest {
+                    url(config.walt.verifierServer)
+                }
+            },
+            LoggerFactory.getLogger("waltid:verifier"),
+        )
 
     install(StatusPages) {
         installChallengeHandling()
@@ -74,11 +95,13 @@ private fun StatusPagesConfig.installChallengeHandling() {
     exception<VerificationChallengeException.Unauthenticated> { call, _ ->
         call.response.header(HttpHeaders.WWWAuthenticate, """Bearer error="invalid_token"""")
         call.respond(
-            HttpStatusCode.Unauthorized, ProblemDetail(
-            title = "Unauthenticated",
-            status = HttpStatusCode.Unauthorized.value,
-            detail = "A valid DID-bound bearer token is required",
-        ))
+            HttpStatusCode.Unauthorized,
+            ProblemDetail(
+                title = "Unauthenticated",
+                status = HttpStatusCode.Unauthorized.value,
+                detail = "A valid DID-bound bearer token is required",
+            ),
+        )
     }
 
     exception<VerificationChallengeException.PresentationRequired> { call, cause ->
@@ -87,31 +110,36 @@ private fun StatusPagesConfig.installChallengeHandling() {
             """Bearer error="insufficient_scope",error_description="Verifiable credential presentation required"""",
         )
         call.respond(
-            HttpStatusCode.Forbidden, ProblemDetail.RequiredPresentation(
-            instance = sessionInstance(cause.session.id),
-            endpoint = sessionInstance(cause.session.id),
-            authorizationRequestUrl = cause.session.properAuthorizationRequestUrl ?: "",
-        ))
+            HttpStatusCode.Forbidden,
+            ProblemDetail.RequiredPresentation(
+                instance = sessionInstance(cause.session.id),
+                endpoint = sessionInstance(cause.session.id),
+                authorizationRequestUrl = cause.session.properAuthorizationRequestUrl ?: "",
+            ),
+        )
     }
 
     exception<VerificationChallengeException.PresentationFailed> { call, cause ->
         call.respond(
-            HttpStatusCode.Forbidden, ProblemDetail(
-            title = "Presentation failed",
-            status = HttpStatusCode.Forbidden.value,
-            detail = "Credential presentation for this session failed and cannot be retried; repeat the request to start a new session",
-            instance = sessionInstance(cause.session.id),
-        ))
+            HttpStatusCode.Forbidden,
+            ProblemDetail(
+                title = "Presentation failed",
+                status = HttpStatusCode.Forbidden.value,
+                detail = "Credential presentation for this session failed and cannot be retried; repeat the request to start a new session",
+                instance = sessionInstance(cause.session.id),
+            ),
+        )
     }
 
     exception<VerificationChallengeException.SessionResolutionFailed> { call, cause ->
         call.application.log.error("session resolution failure for ray '{}'", cause.ray.toString(), cause)
         call.respond(
-            HttpStatusCode.ServiceUnavailable, ProblemDetail(
-            title = "Verification backend unavailable",
-            status = HttpStatusCode.ServiceUnavailable.value,
-            detail = "Could not reach the credential verification backend",
-        ))
+            HttpStatusCode.ServiceUnavailable,
+            ProblemDetail(
+                title = "Verification backend unavailable",
+                status = HttpStatusCode.ServiceUnavailable.value,
+                detail = "Could not reach the credential verification backend",
+            ),
+        )
     }
-
 }
