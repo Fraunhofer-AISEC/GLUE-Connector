@@ -38,7 +38,7 @@ data class DIDTokenVerifier(
         val did = claims.issuer ?: throw IllegalArgumentException("JWT missing `iss` claim")
         require(did.startsWith("did:")) { "Issuer is not a DID: $did" }
 
-        val document = resolver.resolve(did, httpClient)
+        val document = resolver.resolve(did, httpClient, config.didWebHosts)
         val vm =
             document.verificationMethods.firstOrNull { it.publicKeyJwk != null }
                 ?: throw IllegalStateException("No verification method with JWK found in DID document")

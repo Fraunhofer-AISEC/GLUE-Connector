@@ -42,6 +42,7 @@ fun Application.installAuthentication(config: AuthConfig) {
     val client =
         HttpClient(CIO) {
             install(ContentNegotiation) { jackson() }
+            followRedirects = false
         }
 
     val tokenVerifier = DIDTokenVerifier(audience = config.identity.audience, config = config.jwt)

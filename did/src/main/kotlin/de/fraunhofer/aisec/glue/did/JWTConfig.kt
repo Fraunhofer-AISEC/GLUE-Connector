@@ -30,8 +30,15 @@ interface JWTConfig {
      */
     val maxTokenDurationSeconds: Int
 
+    /**
+     * Hosts that did:web issuers may be resolved from. The document is fetched before the token's
+     * signature can be checked, so any other host is rejected; empty disables did:web.
+     */
+    val didWebHosts: Set<String>
+
     data class Static(
         override val clockSkewSeconds: Int = 30,
         override val maxTokenDurationSeconds: Int = 3600,
+        override val didWebHosts: Set<String> = emptySet(),
     ) : JWTConfig
 }

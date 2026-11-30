@@ -22,18 +22,29 @@ import io.ktor.client.*
 import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
+import io.ktor.http.*
+import io.ktor.utils.io.readRemaining
+import kotlinx.io.readByteArray
 import kotlinx.serialization.json.*
 
 object DIDResolver {
     // TODO: caching, static overwrites, request authentication
 
+    private const val MAX_DOCUMENT_SIZE = 64 * 1024L
+    private val hostLabel = Regex("[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?", RegexOption.IGNORE_CASE)
+    private val pathSegment = Regex("[A-Za-z0-9._-]+")
+
+    /**
+     * Resolves [did]; did:web documents are only fetched from [webHosts].
+     */
     suspend fun resolve(
         did: String,
         httpClient: HttpClient,
+        webHosts: Set<String> = emptySet(),
     ): DIDDocument =
         when {
             did.startsWith("did:key:") -> resolveDidKey(did)
-            did.startsWith("did:web:") -> resolveDidWeb(did, httpClient)
+            did.startsWith("did:web:") -> resolveDidWeb(did, httpClient, webHosts)
             else -> throw UnsupportedOperationException("Unsupported DID method: $did")
         }
 
@@ -100,19 +111,50 @@ object DIDResolver {
     private suspend fun resolveDidWeb(
         did: String,
         httpClient: HttpClient,
+        webHosts: Set<String>,
     ): DIDDocument {
-        val path = did.removePrefix("did:web:").replace(":", "/")
-        val url =
-            if (path.contains("/")) {
-                "https://$path/did.json"
-            } else {
-                "https://$path/.well-known/did.json"
-            }
+        val url = didWebUrl(did)
+        require(webHosts.any { it.equals(url.host, ignoreCase = true) }) { "did:web host ${url.host} is not allowed" }
 
-        val json = Json.parseToJsonElement(httpClient.get(url) { expectSuccess = true }.bodyAsText())
+        val body =
+            httpClient
+                .get(url) { expectSuccess = true }
+                .bodyAsChannel()
+                .readRemaining(MAX_DOCUMENT_SIZE + 1)
+                .readByteArray()
+        require(body.size <= MAX_DOCUMENT_SIZE) { "DID document at $url exceeds $MAX_DOCUMENT_SIZE bytes" }
+
+        val json = Json.parseToJsonElement(body.decodeToString())
         val document = parseDidDocument(json.jsonObject)
         require(document.id == did) { "DID document at $url belongs to ${document.id}, not $did" }
         return document
+    }
+
+    /**
+     * Maps a did:web DID to its document URL as the did:web spec defines it. Rejects IP addresses
+     * and anything that could change the URL beyond host, port and plain path segments.
+     */
+    private fun didWebUrl(did: String): Url {
+        val parts = did.removePrefix("did:web:").split(":")
+        val authority = parts.first().split("%3A", ignoreCase = true)
+        val host = authority.first()
+        val port = authority.getOrNull(1)?.let { it.toIntOrNull() ?: -1 }
+        require(port == null || port in 1..65535) { "Invalid did:web port: ${authority[1]}" }
+        val segments = parts.drop(1)
+
+        val labels = host.split(".")
+        require(
+            authority.size <= 2 && labels.all(hostLabel::matches) && !labels.last().all(Char::isDigit),
+        ) { "Invalid did:web domain: $host" }
+        require(segments.all { pathSegment.matches(it) && it != "." && it != ".." }) { "Invalid did:web path: $did" }
+
+        return URLBuilder()
+            .apply {
+                protocol = URLProtocol.HTTPS
+                this.host = host
+                port?.let { this.port = it }
+                appendPathSegments(segments.ifEmpty { listOf(".well-known") } + "did.json")
+            }.build()
     }
 
     private fun parseDidDocument(json: JsonObject): DIDDocument {
