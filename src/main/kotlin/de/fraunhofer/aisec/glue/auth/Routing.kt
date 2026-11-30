@@ -27,6 +27,8 @@ import io.ktor.http.content.OutgoingContent
 import io.ktor.http.contentLength
 import io.ktor.http.contentType
 import io.ktor.server.application.ApplicationCall
+import io.ktor.server.application.ApplicationStopped
+import io.ktor.server.application.application
 import io.ktor.server.auth.*
 import io.ktor.server.request.contentLength
 import io.ktor.server.request.contentType
@@ -41,6 +43,7 @@ import java.util.UUID
 fun Route.addAuthenticationRoutes(config: AuthConfig) =
     route("/auth") {
         val proxClient = HttpClient { followRedirects = false }
+        application.monitor.subscribe(ApplicationStopped) { proxClient.close() }
 
         route("/oid4vp/session/{id}") {
             get("/request") { call.forwardToSession(proxClient, config, "request") }

@@ -44,6 +44,17 @@ fun Application.installAuthentication(config: AuthConfig) {
             install(ContentNegotiation) { jackson() }
             followRedirects = false
         }
+    val verifierClient =
+        HttpClient(CIO) {
+            install(ContentNegotiation) { jackson() }
+            defaultRequest {
+                url(config.walt.verifierServer)
+            }
+        }
+    monitor.subscribe(ApplicationStopped) {
+        client.close()
+        verifierClient.close()
+    }
 
     val tokenVerifier = DIDTokenVerifier(audience = config.identity.audience, config = config.jwt)
     attributes[TokenVerifierKey] = tokenVerifier
@@ -64,12 +75,7 @@ fun Application.installAuthentication(config: AuthConfig) {
     attributes[VerifierManagerKey] =
         DefaultVerifierManager(
             config.walt,
-            HttpClient(CIO) {
-                install(ContentNegotiation) { jackson() }
-                defaultRequest {
-                    url(config.walt.verifierServer)
-                }
-            },
+            verifierClient,
             LoggerFactory.getLogger("waltid:verifier"),
         )
 
