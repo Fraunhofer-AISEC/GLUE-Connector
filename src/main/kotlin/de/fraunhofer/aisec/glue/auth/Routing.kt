@@ -40,7 +40,7 @@ import java.util.UUID
 
 fun Route.addAuthenticationRoutes(config: AuthConfig) =
     route("/auth") {
-        val proxClient = HttpClient()
+        val proxClient = HttpClient { followRedirects = false }
 
         route("/oid4vp/session/{id}") {
             get("/request") { call.forwardToSession(proxClient, config, "request") }
