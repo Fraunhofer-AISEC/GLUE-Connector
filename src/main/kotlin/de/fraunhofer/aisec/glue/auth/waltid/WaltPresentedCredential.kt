@@ -34,7 +34,19 @@ data class WaltPresentedCredential(
                 ?.associate { it.key to it.value }
                 ?: emptyMap()
 
+    /**
+     * DID the credential is bound to: the DID of `cnf.kid`, else the credential subject.
+     */
+    val holder: String?
+        get() =
+            HOLDER_POINTERS
+                .flatMap { pointer -> listOfNotNull(credentialData, originalCredentialData).map { it.at(pointer) } }
+                .firstNotNullOfOrNull { it.textValue() }
+                ?.substringBefore('#')
+
     private companion object {
+        val HOLDER_POINTERS = listOf("/cnf/kid", "/credentialSubject/id", "/vc/credentialSubject/id", "/sub")
+
         val RESERVED = setOf("_sd", "_sd_alg", "cnf", "iss", "iat", "nbf", "exp", "vct", "id")
     }
 }

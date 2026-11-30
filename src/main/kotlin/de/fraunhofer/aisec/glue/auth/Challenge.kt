@@ -64,15 +64,23 @@ sealed class VerificationChallengeException(
  * Returns normally if — and only if — the caller's session is verified. Otherwise throws a
  * [VerificationChallengeException] describing why.
  *
+ * If [holder] is given, every presented credential must be bound to that DID (`cnf.kid` or its
+ * subject); otherwise the session counts as failed. This requires [query] to demand
+ * cryptographic holder binding, since the verifier only proves possession of the key then.
+ *
  * **Note:** This is an expensive operation, involving multiple external API calls,
  * such as DID resolving and communication to the OpenID4VP backend.
  */
 suspend fun ApplicationCall.challenge(
     ray: ChallengeRay,
     query: Query,
+    holder: String? = null,
 ): PresentedCredentials {
     val manager = application.attributes[VerifierManagerKey]
     val log = application.log
+    require(holder == null || query.credentials.all { it.requireCryptographicHolderBinding }) {
+        "A holder can only be enforced if every credential query requires cryptographic holder binding"
+    }
     val principal = principal<DIDPrincipal>() ?: throw VerificationChallengeException.Unauthenticated()
 
     log.debug("challenging authenticated client '{}' for ray '{}'", principal.did, ray.toString())
@@ -92,7 +100,16 @@ suspend fun ApplicationCall.challenge(
             throw VerificationChallengeException.SessionResolutionFailed(ray, e)
         }
 
+    val presented = session.presentedCredentials.values.flatten()
+    val unbound = holder != null && (presented.isEmpty() || presented.any { it.holder != holder })
+
     when {
+        session.isVerified && unbound -> {
+            log.warn("session '{}' for client '{}' presented credentials not bound to '{}'", session.id, principal.did, holder)
+            manager.forgetSession(principal.did, ray, query)
+            throw VerificationChallengeException.PresentationFailed(session, ray)
+        }
+
         session.isVerified -> {
             log.debug("client '{}' satisfied verification session '{}'", principal.did, session.id)
             return PresentedCredentials(session.presentedCredentials)

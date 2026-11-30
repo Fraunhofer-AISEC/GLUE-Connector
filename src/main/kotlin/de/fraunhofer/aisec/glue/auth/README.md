@@ -27,6 +27,7 @@ val credentials = call.challenge(ContractChallengeRay(contractId), query)
 The `ChallengeRay` identifies the protected entity. Together with the client DID and the query,
 it keys the verification session, so repeated requests reuse the same session, and the presented credentials
 can be assigned to a pending request.
+Pass `holder = <DID>` to additionally require every presented credential to be bound to that DID (`cnf.kid` or its subject).
 
 `challenge` returns the presented credentials only once the session is verified.
 In every other case it throws a `VerificationChallengeException`,
