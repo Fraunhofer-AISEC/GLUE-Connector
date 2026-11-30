@@ -256,7 +256,6 @@ class CredentialSetBuilder internal constructor() {
     private val optionSets = mutableListOf<List<String>>()
 
     var required: Boolean = true
-    var purpose: String? = null
 
     fun options(vararg credentialIds: String) {
         require(credentialIds.isNotEmpty()) { "credentialSet options() requires at least one credential id" }
