@@ -1,4 +1,3 @@
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import net.pwall.json.kotlin.codegen.gradle.JSONSchemaCodegen
 import net.pwall.json.kotlin.codegen.gradle.JSONSchemaCodegenPlugin
 import net.pwall.json.kotlin.codegen.gradle.JSONSchemaCodegenTask
@@ -172,12 +171,6 @@ tasks.withType<JSONSchemaCodegenTask>().configureEach {
         .withPropertyName("schemaFiles")
         .withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.dir(layout.buildDirectory.dir("generated-sources/kotlin"))
-}
-
-tasks.withType<KotlinCompile>().configureEach {
-    compilerOptions {
-        freeCompilerArgs = listOf("-Xcontext-parameters")
-    }
 }
 
 tasks {
