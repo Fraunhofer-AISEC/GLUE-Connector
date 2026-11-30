@@ -76,17 +76,13 @@ object DIDResolver {
                 else -> throw UnsupportedOperationException("Key type $alg not yet handled")
             }
 
-        return DIDDocument(
-            id = did,
-            verificationMethods =
-                listOf(
-                    VerificationMethod(
-                        id = "$did#$multibaseKey",
-                        type = "Ed25519VerificationKey2020",
-                        publicKeyJwk = jwk,
-                    ),
-                ),
-        )
+        val method =
+            VerificationMethod(
+                id = "$did#$multibaseKey",
+                type = "Ed25519VerificationKey2020",
+                publicKeyJwk = jwk,
+            )
+        return DIDDocument(id = did, verificationMethods = listOf(method), authentication = listOf(method.id))
     }
 
     private fun buildEd25519Jwk(
@@ -159,17 +155,23 @@ object DIDResolver {
 
     private fun parseDidDocument(json: JsonObject): DIDDocument {
         val id = json["id"]!!.jsonPrimitive.content
-        val vms =
-            json["verificationMethod"]?.jsonArray?.map { vmJson ->
-                val vm = vmJson.jsonObject
-                val jwkJson = vm["publicKeyJwk"]?.jsonObject
-                VerificationMethod(
-                    id = vm["id"]!!.jsonPrimitive.content,
-                    type = vm["type"]!!.jsonPrimitive.content,
-                    publicKeyJwk = jwkJson?.let { JWK.parse(it.toString()) },
-                )
-            } ?: emptyList()
 
-        return DIDDocument(id, vms)
+        fun absolute(ref: String) = if (ref.startsWith("#")) id + ref else ref
+
+        fun method(vm: JsonObject) =
+            VerificationMethod(
+                id = absolute(vm["id"]!!.jsonPrimitive.content),
+                type = vm["type"]!!.jsonPrimitive.content,
+                publicKeyJwk = vm["publicKeyJwk"]?.jsonObject?.let { JWK.parse(it.toString()) },
+            )
+
+        val embedded = mutableListOf<VerificationMethod>()
+        val authentication =
+            json["authentication"]?.jsonArray.orEmpty().map {
+                if (it is JsonObject) method(it).also(embedded::add).id else absolute(it.jsonPrimitive.content)
+            }
+        val vms = json["verificationMethod"]?.jsonArray.orEmpty().map { method(it.jsonObject) } + embedded
+
+        return DIDDocument(id, vms, authentication)
     }
 }

@@ -39,12 +39,16 @@ data class DIDTokenVerifier(
         require(did.startsWith("did:")) { "Issuer is not a DID: $did" }
 
         val document = resolver.resolve(did, httpClient, config.didWebHosts)
-        val vm =
-            document.verificationMethods.firstOrNull { it.publicKeyJwk != null }
-                ?: throw IllegalStateException("No verification method with JWK found in DID document")
+        val kid = requireNotNull(jwt.header.keyID) { "JWT missing `kid` header" }
+        val methodId = if (kid.startsWith("#")) did + kid else kid
+        require(methodId.substringBefore('#') == did) { "Key $kid does not belong to $did" }
+        require(methodId in document.authentication) { "Key $kid is not authorized for authentication by $did" }
+        val jwk =
+            document.verificationMethods.firstOrNull { it.id == methodId }?.publicKeyJwk
+                ?: throw IllegalStateException("No JWK found for verification method $methodId")
 
         val verified =
-            when (val jwk = vm.publicKeyJwk!!) {
+            when (jwk) {
                 is OctetKeyPair -> jwt.verify(Ed25519Verifier(jwk))
                 is ECKey -> jwt.verify(ECDSAVerifier(jwk))
                 else -> throw UnsupportedOperationException("Unsupported JWK type: ${jwk.keyType}")

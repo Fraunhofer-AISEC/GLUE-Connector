@@ -34,7 +34,7 @@ data class DIDTokenIssuer(
         JWSHeader
             .Builder(JWSAlgorithm.EdDSA)
             .type(JOSEObjectType.JWT)
-            .keyID(key.keyID)
+            .keyID("$id#${requireNotNull(key.keyID) { "JWK needs a key ID naming its verification method" }}")
             .build()
 
     fun issue(

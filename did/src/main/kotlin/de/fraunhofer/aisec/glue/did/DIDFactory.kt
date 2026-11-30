@@ -21,15 +21,7 @@ import com.nimbusds.jose.jwk.gen.OctetKeyPairGenerator
 import io.github.novacrypto.base58.Base58
 
 object DIDFactory {
-    fun generate(): DIDEntity {
-        val jwk =
-            OctetKeyPairGenerator(Curve.Ed25519)
-                .keyID("key-1")
-                .generate()
-
-        val did = publicKeyToDid(jwk)
-        return DIDEntity(did = did, jwk = jwk)
-    }
+    fun generate(): DIDEntity = entity(OctetKeyPairGenerator(Curve.Ed25519).generate())
 
     /**
      * Restore a DidIdentity from a previously saved JWK JSON string.
@@ -37,7 +29,15 @@ object DIDFactory {
     fun fromJwk(jwkJson: String): DIDEntity {
         val jwk = OctetKeyPair.parse(jwkJson)
         require(jwk.isPrivate) { "JWK must contain the private key (d parameter)" }
-        return DIDEntity(did = publicKeyToDid(jwk), jwk = jwk)
+        return entity(jwk)
+    }
+
+    /**
+     * Names the key after its did:key verification method, so tokens carry a resolvable `kid`.
+     */
+    private fun entity(jwk: OctetKeyPair): DIDEntity {
+        val did = publicKeyToDid(jwk)
+        return DIDEntity(did = did, jwk = OctetKeyPair.Builder(jwk).keyID(did.removePrefix("did:key:")).build())
     }
 
     private fun publicKeyToDid(jwk: OctetKeyPair): String {
