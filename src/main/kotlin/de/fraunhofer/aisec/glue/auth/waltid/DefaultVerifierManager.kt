@@ -29,38 +29,36 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.slf4j.Logger
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.ConcurrentMap
 
 internal class DefaultVerifierManager(
     private val config: WaltConfig,
     private val client: HttpClient,
     private val log: Logger,
 ) : VerifierManager {
-    private val lookupCache: ConcurrentMap<Triple<String, ChallengeRay, Query>, String> = ConcurrentHashMap()
+    // Least recently used entries are dropped first, so self-made DIDs cannot grow it without bound.
+    private val lookupCache =
+        object : LinkedHashMap<SessionKey, String>(16, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<SessionKey, String>) = size > MAX_CACHED_SESSIONS
+        }
+    private val locks = Array(LOCK_STRIPES) { Mutex() }
 
-    private fun lookupSessionId(
-        did: String,
-        ray: ChallengeRay,
-        query: Query,
-    ): String? = lookupCache[Triple(did, ray, query)]
-
-    private fun updateSessionId(
-        did: String,
-        ray: ChallengeRay,
-        query: Query,
-        sessionId: String,
-    ) {
-        lookupCache[Triple(did, ray, query)] = sessionId
-    }
-
-    override suspend fun createSession(
+    override suspend fun obtainSession(
         did: String,
         ray: ChallengeRay,
         query: Query,
     ): WaltSessionInfo {
-        log.info("creating verification session for client '{}'.", did)
+        val key = SessionKey(did, ray, query)
+        return locks[Math.floorMod(key.hashCode(), LOCK_STRIPES)].withLock {
+            val sessionId = synchronized(lookupCache) { lookupCache[key] }
+            sessionId?.let { fetchSessionById(it) }?.takeUnless { it.isExpired } ?: createSession(key)
+        }
+    }
+
+    private suspend fun createSession(key: SessionKey): WaltSessionInfo {
+        log.info("creating verification session for client '{}'.", key.did)
 
         val setup =
             WaltSessionSetup(
@@ -69,7 +67,7 @@ internal class DefaultVerifierManager(
                         host = config.verifierUrlHost,
                         prefix = config.verifierUrlPrefix,
                     ),
-                coreFlow = WaltSessionSetup.CoreFlow(query),
+                coreFlow = WaltSessionSetup.CoreFlow(key.query),
             )
 
         val creation =
@@ -83,7 +81,7 @@ internal class DefaultVerifierManager(
         val session = fetchSessionById(sessionId)
 
         if (session != null) {
-            updateSessionId(did, ray, query, sessionId)
+            synchronized(lookupCache) { lookupCache[key] = sessionId }
             return session
         } else {
             log.error("failed to create verification session, or could not fetch afterward.")
@@ -91,21 +89,12 @@ internal class DefaultVerifierManager(
         }
     }
 
-    override suspend fun fetchSession(
-        did: String,
-        ray: ChallengeRay,
-        query: Query,
-    ): WaltSessionInfo? {
-        val sessionId = lookupSessionId(did, ray, query) ?: return null
-        return fetchSessionById(sessionId)
-    }
-
     override fun forgetSession(
         did: String,
         ray: ChallengeRay,
         query: Query,
     ) {
-        lookupCache.remove(Triple(did, ray, query))
+        synchronized(lookupCache) { lookupCache.remove(SessionKey(did, ray, query)) }
     }
 
     private suspend fun fetchSessionById(sessionId: String): WaltSessionInfo? {
@@ -132,5 +121,16 @@ internal class DefaultVerifierManager(
                 throw IllegalStateException("failed to fetch session from verifier")
             }
         }
+    }
+
+    private data class SessionKey(
+        val did: String,
+        val ray: ChallengeRay,
+        val query: Query,
+    )
+
+    private companion object {
+        const val MAX_CACHED_SESSIONS = 10_000
+        const val LOCK_STRIPES = 64
     }
 }

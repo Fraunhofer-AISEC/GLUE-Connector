@@ -87,12 +87,7 @@ suspend fun ApplicationCall.challenge(
 
     val session =
         try {
-            manager
-                .fetchSession(principal.did, ray, query)
-                ?.takeUnless { it.isExpired }
-                ?: manager.createSession(principal.did, ray, query).also {
-                    log.debug("created verification session '{}' for client '{}'", it.id, principal.did)
-                }
+            manager.obtainSession(principal.did, ray, query)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

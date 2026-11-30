@@ -20,23 +20,15 @@ import de.fraunhofer.aisec.glue.auth.dcql.Query
 
 interface VerifierManager {
     /**
-     * Creates a new verification session for the given DID and ray information.
-     * If there is a pending session for the same DID and ray, it is invalidated.
+     * Returns the current session of a given DID with associated ray information, or creates
+     * one if there is none or it expired. Concurrent calls for the same DID, ray and query
+     * share one session.
      */
-    suspend fun createSession(
+    suspend fun obtainSession(
         did: String,
         ray: ChallengeRay,
         query: Query,
     ): WaltSessionInfo
-
-    /**
-     * Fetches the current session of a given DID with associated ray information.
-     */
-    suspend fun fetchSession(
-        did: String,
-        ray: ChallengeRay,
-        query: Query,
-    ): WaltSessionInfo?
 
     /**
      * Forgets the current session of a given DID with associated ray information,
