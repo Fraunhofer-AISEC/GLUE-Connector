@@ -22,6 +22,7 @@ import com.apicatalog.jsonld.loader.SchemeRouter
 import com.fasterxml.jackson.core.JsonFactoryBuilder
 import com.fasterxml.jackson.core.StreamReadFeature
 import com.fasterxml.jackson.databind.ObjectMapper
+import com.fasterxml.jackson.module.kotlin.registerKotlinModule
 import de.fraunhofer.aisec.glue.atls.AtlsManager
 import de.fraunhofer.aisec.glue.atls.CMCClient
 import de.fraunhofer.aisec.glue.atls.NettyAtlsHandshakeHandler
@@ -29,6 +30,7 @@ import de.fraunhofer.aisec.glue.config.ConfigManager
 import de.fraunhofer.aisec.glue.config.ConnectorConfig
 import de.fraunhofer.aisec.glue.controllers.*
 import de.fraunhofer.aisec.glue.controllers.api.ContractApiController
+import de.fraunhofer.aisec.glue.controllers.api.EventsApiController
 import de.fraunhofer.aisec.glue.controllers.api.NegotiationApiController
 import de.fraunhofer.aisec.glue.controllers.api.PipelineApiController
 import de.fraunhofer.aisec.glue.controllers.api.RemotePipelineApiController
@@ -68,6 +70,7 @@ import io.ktor.server.plugins.cors.routing.*
 import io.ktor.server.plugins.defaultheaders.*
 import io.ktor.server.request.*
 import io.ktor.server.routing.*
+import io.ktor.server.sse.SSE
 import io.netty.handler.ssl.ClientAuth
 import io.netty.handler.ssl.JdkSslContext
 import kotlinx.coroutines.CoroutineDispatcher
@@ -158,6 +161,7 @@ val defaultDependencies by DI.Module {
                         .build(),
                 ).apply {
                     registerSubtypes(AtlsParameter::class.java)
+                    registerKotlinModule()
                 }
             val jsonLdLoader = LRUDocumentCache(FileSystemDocumentCache(HttpLoader.defaultInstance(), jsonLdCacheDir, mapper), 120)
             OdrlParser(
@@ -229,6 +233,7 @@ val defaultDependencies by DI.Module {
                 instance(),
             )
         }
+    bind<EventsApiController>() with singleton { EventsApiController(instance(), instance()) }
     bind<AtlsConfig>() with singleton { instance<ConfigManager>().getConfig(::AtlsConfig) }
     bind<ContainerInterfaceController>() with
         singleton {
@@ -330,6 +335,7 @@ fun Application.moduleWithDeps(dependencies: DirectDI) {
         allowMethod(HttpMethod.Delete)
         allowHeader(HttpHeaders.ContentType)
     }
+    install(SSE)
     install(ServerContentNegotiation) {
         register(ContentType.Application.Json, dependencies.instance())
     }
