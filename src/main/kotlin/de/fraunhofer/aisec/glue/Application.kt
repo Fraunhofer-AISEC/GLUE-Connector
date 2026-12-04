@@ -22,6 +22,7 @@ import com.apicatalog.jsonld.loader.SchemeRouter
 import com.fasterxml.jackson.core.JsonFactoryBuilder
 import com.fasterxml.jackson.core.StreamReadFeature
 import com.fasterxml.jackson.databind.ObjectMapper
+import com.fasterxml.jackson.module.kotlin.registerKotlinModule
 import de.fraunhofer.aisec.glue.atls.AtlsManager
 import de.fraunhofer.aisec.glue.atls.CMCClient
 import de.fraunhofer.aisec.glue.atls.NettyAtlsHandshakeHandler
@@ -29,11 +30,14 @@ import de.fraunhofer.aisec.glue.config.ConfigManager
 import de.fraunhofer.aisec.glue.config.ConnectorConfig
 import de.fraunhofer.aisec.glue.controllers.*
 import de.fraunhofer.aisec.glue.controllers.api.ContractApiController
+import de.fraunhofer.aisec.glue.controllers.api.EventsApiController
 import de.fraunhofer.aisec.glue.controllers.api.NegotiationApiController
 import de.fraunhofer.aisec.glue.controllers.api.PipelineApiController
 import de.fraunhofer.aisec.glue.controllers.api.RemotePipelineApiController
 import de.fraunhofer.aisec.glue.controllers.internal.ContainerInterfaceController
 import de.fraunhofer.aisec.glue.docker.DockerClient
+import de.fraunhofer.aisec.glue.events.EventBus
+import de.fraunhofer.aisec.glue.events.EventStream
 import de.fraunhofer.aisec.glue.jsonld.FileSystemDocumentCache
 import de.fraunhofer.aisec.glue.logging.LogbackObjectMapperInjector
 import de.fraunhofer.aisec.glue.negotiation.NegotiationManager
@@ -66,6 +70,7 @@ import io.ktor.server.plugins.cors.routing.*
 import io.ktor.server.plugins.defaultheaders.*
 import io.ktor.server.request.*
 import io.ktor.server.routing.*
+import io.ktor.server.sse.SSE
 import io.netty.handler.ssl.ClientAuth
 import io.netty.handler.ssl.JdkSslContext
 import kotlinx.coroutines.CoroutineDispatcher
@@ -156,6 +161,7 @@ val defaultDependencies by DI.Module {
                         .build(),
                 ).apply {
                     registerSubtypes(AtlsParameter::class.java)
+                    registerKotlinModule()
                 }
             val jsonLdLoader = LRUDocumentCache(FileSystemDocumentCache(HttpLoader.defaultInstance(), jsonLdCacheDir, mapper), 120)
             OdrlParser(
@@ -169,6 +175,8 @@ val defaultDependencies by DI.Module {
             )
         }
     bind<ObjectMapper>() with singleton { instance<OdrlParser>().mapper }
+    bind<EventBus>() with singleton { EventBus() }
+    bind<EventStream>() with singleton { EventStream(instance(), instance()) }
     bind<DockerClient>() with singleton { DockerClient.fromEnv() }
     bind<CMCClient>() with
         singleton {
@@ -180,7 +188,8 @@ val defaultDependencies by DI.Module {
     bind<Backend>() with singleton { DockerBackend(instance(), instance(), instance()) }
     bind<PipelineManager>() with singleton { PipelineManager(instance(), instance(), instance(), instance()) }
     bind<PolicyEngine>() with singleton { PolicyEngine(instance()) }
-    bind<DataStore>() with singleton { DataStore(instance(), instance()) }
+    bind<DataStore>() with singleton { DataStore(instance(), instance(), instance()) }
+    bind<ContractManager>() with singleton { ContractManager(instance(), instance(), instance()) }
     bind<ConnectorConfig>() with singleton { instance<ConfigManager>().getConfig(::ConnectorConfig) }
     bind<NegotiationManager>() with
         singleton {
@@ -188,6 +197,7 @@ val defaultDependencies by DI.Module {
                 instance(),
                 instance(),
                 DummyNegotiator(),
+                instance(),
                 instance(),
                 instance(),
                 instance(),
@@ -223,6 +233,7 @@ val defaultDependencies by DI.Module {
                 instance(),
             )
         }
+    bind<EventsApiController>() with singleton { EventsApiController(instance(), instance()) }
     bind<AtlsConfig>() with singleton { instance<ConfigManager>().getConfig(::AtlsConfig) }
     bind<ContainerInterfaceController>() with
         singleton {
@@ -324,6 +335,7 @@ fun Application.moduleWithDeps(dependencies: DirectDI) {
         allowMethod(HttpMethod.Delete)
         allowHeader(HttpHeaders.ContentType)
     }
+    install(SSE)
     install(ServerContentNegotiation) {
         register(ContentType.Application.Json, dependencies.instance())
     }

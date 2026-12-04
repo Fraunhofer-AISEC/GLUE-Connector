@@ -78,6 +78,7 @@ dependencies {
     implementation(libs.ktor.server.cors)
     implementation(libs.ktor.server.callLogging)
     implementation(libs.ktor.server.defaultHeaders)
+    implementation(libs.ktor.server.sse)
     implementation(libs.flyway.core)
     implementation(libs.flyway.database.duckdb)
     // Parsson is the default implementation for jakarta.json-api 2.1.3
