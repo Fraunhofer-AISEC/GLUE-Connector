@@ -16,6 +16,7 @@
 package de.fraunhofer.aisec.glue.auth
 
 import com.fasterxml.jackson.databind.JsonNode
+import com.nimbusds.jose.jwk.JWK
 import de.fraunhofer.aisec.glue.auth.dcql.Query
 import de.fraunhofer.aisec.glue.auth.waltid.WaltPresentedCredential
 import de.fraunhofer.aisec.glue.auth.waltid.WaltSessionInfo
@@ -64,9 +65,15 @@ sealed class VerificationChallengeException(
  *
  * Only credentials issued by [issuers] are accepted.
  *
- * If [holder] is given, every presented credential must be bound to that DID (`cnf.kid` or its
- * subject); otherwise the session counts as failed. This requires [query] to demand
- * cryptographic holder binding, since the verifier only proves possession of the key then.
+ * If [holder] is given, every presented credential must be bound to that DID; otherwise the
+ * session counts as failed. A credential bound by `cnf.jwk` (SD-JWT VC key binding) is bound
+ * if, and only if, that key has the same RFC 7638 thumbprint as a key the DID document of
+ * [holder] lists under `authentication`. `assertionMethod` does not count: that relationship is
+ * for issuing statements, while the key binding proves the holder authenticated with the key.
+ * If the DID cannot be resolved, the key does not match, or it cannot be parsed, the credential
+ * is not bound. Any other credential is bound if its `cnf.kid` DID, else its subject, is [holder].
+ * This requires [query] to demand cryptographic holder binding, since the verifier only proves
+ * possession of the key then.
  *
  * **Note:** This is an expensive operation, involving multiple external API calls,
  * such as DID resolving and communication to the OpenID4VP backend.
@@ -97,7 +104,7 @@ suspend fun ApplicationCall.challenge(
         }
 
     val presented = session.presentedCredentials.values.flatten()
-    val unbound = holder != null && (presented.isEmpty() || presented.any { it.holder != holder })
+    val unbound = holder != null && session.isVerified && (presented.isEmpty() || !isBoundTo(holder, presented))
 
     when {
         session.isVerified && unbound -> {
@@ -128,6 +135,32 @@ suspend fun ApplicationCall.challenge(
         }
     }
 }
+
+private suspend fun ApplicationCall.isBoundTo(
+    holder: String,
+    credentials: List<WaltPresentedCredential>,
+): Boolean {
+    val keys = if (credentials.any { it.holderJwk != null }) authenticationKeys(holder) else emptySet()
+    return credentials.all { credential ->
+        credential.holderJwk?.let { thumbprint(it) in keys } ?: (credential.holder == holder)
+    }
+}
+
+private suspend fun ApplicationCall.authenticationKeys(did: String): Set<String?> =
+    try {
+        val document = application.attributes[DIDDocumentLookupKey].resolve(did)
+        document.verificationMethods
+            .filter { it.id in document.authentication }
+            .mapNotNull { it.publicKeyJwk }
+            .mapTo(mutableSetOf()) { it.computeThumbprint().toString() }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        application.log.warn("could not resolve holder DID '{}': {}", did, e.message)
+        emptySet()
+    }
+
+private fun thumbprint(jwk: JsonNode): String? = runCatching { JWK.parse(jwk.toString()).computeThumbprint().toString() }.getOrNull()
 
 class PresentedCredentials(
     val byQueryId: Map<String, List<WaltPresentedCredential>>,

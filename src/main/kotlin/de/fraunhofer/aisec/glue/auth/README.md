@@ -30,7 +30,9 @@ can be assigned to a pending request.
 `issuers` names who may have issued the presented credentials: either a set of issuer DIDs (`IssuerTrust.DIDs`)
 or the certificates their signing certificate must chain to (`IssuerTrust.X509`).
 It is mandatory, because the verifier otherwise accepts a credential from any issuer, including one the client issued to itself.
-Pass `holder = <DID>` to additionally require every presented credential to be bound to that DID (`cnf.kid` or its subject).
+Pass `holder = <DID>` to additionally require every presented credential to be bound to that DID.
+A credential with `cnf.jwk` is bound if that key's JWK thumbprint matches a key under `authentication` in the DID's document
+(`did:key` or an allowed `did:web`); otherwise `cnf.kid` or the subject must be that DID.
 
 `challenge` returns the presented credentials only once the session is verified.
 In every other case it throws a `VerificationChallengeException`,

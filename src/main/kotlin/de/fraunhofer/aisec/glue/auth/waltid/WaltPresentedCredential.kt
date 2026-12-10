@@ -35,7 +35,17 @@ data class WaltPresentedCredential(
                 ?: emptyMap()
 
     /**
+     * The key from `cnf.jwk` (RFC 7800), which the verifier proved the holder controls, if present.
+     */
+    val holderJwk: JsonNode?
+        get() =
+            listOfNotNull(credentialData, originalCredentialData)
+                .map { it.at("/cnf/jwk") }
+                .firstOrNull { it.isObject }
+
+    /**
      * DID the credential is bound to: the DID of `cnf.kid`, else the credential subject.
+     * Does not consider [holderJwk].
      */
     val holder: String?
         get() =

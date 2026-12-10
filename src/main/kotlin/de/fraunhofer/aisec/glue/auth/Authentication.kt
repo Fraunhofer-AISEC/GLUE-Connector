@@ -19,6 +19,8 @@ import com.fasterxml.jackson.databind.DeserializationFeature
 import de.fraunhofer.aisec.glue.auth.config.AuthConfig
 import de.fraunhofer.aisec.glue.auth.waltid.DefaultVerifierManager
 import de.fraunhofer.aisec.glue.auth.waltid.VerifierManager
+import de.fraunhofer.aisec.glue.did.DIDDocument
+import de.fraunhofer.aisec.glue.did.DIDResolver
 import de.fraunhofer.aisec.glue.did.DIDTokenVerifier
 import io.ktor.client.*
 import io.ktor.client.engine.cio.*
@@ -37,6 +39,12 @@ import org.slf4j.LoggerFactory
 const val DID_AUTH = "did-auth"
 
 val TokenVerifierKey = AttributeKey<DIDTokenVerifier>("DIDTokenVerifier")
+
+fun interface DIDDocumentLookup {
+    suspend fun resolve(did: String): DIDDocument
+}
+
+val DIDDocumentLookupKey = AttributeKey<DIDDocumentLookup>("DIDDocumentLookup")
 val VerifierManagerKey = AttributeKey<VerifierManager>("VerifierManager")
 
 fun Application.installAuthentication(config: AuthConfig) {
@@ -57,6 +65,7 @@ fun Application.installAuthentication(config: AuthConfig) {
 
     val tokenVerifier = DIDTokenVerifier(audience = config.identity.audience, config = config.jwt)
     attributes[TokenVerifierKey] = tokenVerifier
+    attributes[DIDDocumentLookupKey] = DIDDocumentLookup { did -> DIDResolver.resolve(did, client, config.jwt.didWebHosts) }
     authentication {
         bearer(DID_AUTH) {
             authenticate { credential ->
