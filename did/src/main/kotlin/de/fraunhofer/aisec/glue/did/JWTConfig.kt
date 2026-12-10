@@ -33,6 +33,10 @@ interface JWTConfig {
     /**
      * Hosts that did:web issuers may be resolved from. The document is fetched before the token's
      * signature can be checked, so any other host is rejected; empty disables did:web.
+     *
+     * An entry is `host` or `host:port`. Host and port must both match: an entry without a port
+     * only allows the default HTTPS port (443), so `example.com` does not allow
+     * `did:web:example.com%3A8443`, which needs the entry `example.com:8443`.
      */
     val didWebHosts: Set<String>
 

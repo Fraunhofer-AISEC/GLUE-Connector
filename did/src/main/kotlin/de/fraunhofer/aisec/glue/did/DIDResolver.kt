@@ -35,7 +35,7 @@ object DIDResolver {
     private val pathSegment = Regex("[A-Za-z0-9._-]+")
 
     /**
-     * Resolves [did]; did:web documents are only fetched from [webHosts].
+     * Resolves [did]; did:web documents are only fetched from [webHosts], see [JWTConfig.didWebHosts].
      */
     suspend fun resolve(
         did: String,
@@ -110,7 +110,7 @@ object DIDResolver {
         webHosts: Set<String>,
     ): DIDDocument {
         val url = didWebUrl(did)
-        require(webHosts.any { it.equals(url.host, ignoreCase = true) }) { "did:web host ${url.host} is not allowed" }
+        require(webHosts.any { isAllowed(it, url) }) { "did:web host ${url.host}:${url.port} is not allowed" }
 
         val body =
             httpClient
@@ -122,6 +122,17 @@ object DIDResolver {
         val document = parseDidDocument(json.jsonObject)
         require(document.id == did) { "DID document at $url belongs to ${document.id}, not $did" }
         return document
+    }
+
+    /**
+     * An allow-list entry is `host` or `host:port`; without a port it only matches the default HTTPS port.
+     */
+    private fun isAllowed(
+        entry: String,
+        url: Url,
+    ): Boolean {
+        val port = if (':' in entry) entry.substringAfter(':').toIntOrNull() else URLProtocol.HTTPS.defaultPort
+        return entry.substringBefore(':').equals(url.host, ignoreCase = true) && port == url.port
     }
 
     /**

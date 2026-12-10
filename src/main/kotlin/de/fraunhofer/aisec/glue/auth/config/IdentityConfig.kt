@@ -23,7 +23,8 @@ import com.nimbusds.jose.jwk.JWK
 interface IdentityConfig {
     /**
      * Public URL of this connector. Incoming bearer tokens must carry it verbatim as `aud`; the
-     * comparison is an exact string match, so a trailing slash is significant.
+     * comparison is an exact string match, so a trailing slash is significant. Must not be blank;
+     * installing authentication fails otherwise.
      */
     val audience: String
 

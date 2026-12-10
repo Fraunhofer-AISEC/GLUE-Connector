@@ -12,7 +12,11 @@ The latter can ensure additional assurance, by requiring the requester to presen
 The client self-signs a JWT and sends it as `Authorization: Bearer <jwt>`.
 
 - `iss` is the client's DID (`did:key` or `did:web`)
+- the JWT header carries `typ: JWT`; tokens with another or no `typ` are rejected
+- `aud` must contain the connector's `IdentityConfig.audience`, which must not be blank (installing authentication fails otherwise)
 - the system resolves the DID to a key (may involve a web-lookup) and verifies the token
+- `did:web` DIDs are only resolved from `JWTConfig.didWebHosts`, whose entries are `host` or `host:port`;
+  an entry without a port allows only port 443, so `did:web:example.com%3A8443` needs the entry `example.com:8443`
 
 On success the call carries a `DIDPrincipal` under the `did-auth` Ktor authentication provider.
 
@@ -47,6 +51,9 @@ which is automatically handled by the `StatusPages` plugin to return an RFC 9457
   integration stack in `auth-integration-test/` runs these with unpinned `latest` tags.
 - **Credential formats:** DCQL models support `dc+sd-jwt`, `jwt_vc_json`, `ldp_vc`,
   `mso_mdoc` and `ac_vp`; we only properly support `dc+sd-jwt` at the moment.
+
+- **Proxy:** the `/auth/oid4vp` routes forward only `Accept` to the verifier (so the client's `Authorization` and cookies
+  never reach it) and only `Cache-Control` back, besides the content type and body.
 
 ## Limitations
 

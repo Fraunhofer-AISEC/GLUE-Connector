@@ -15,6 +15,7 @@
  */
 package de.fraunhofer.aisec.glue.did
 
+import com.nimbusds.jose.JOSEObjectType
 import com.nimbusds.jose.crypto.ECDSAVerifier
 import com.nimbusds.jose.crypto.Ed25519Verifier
 import com.nimbusds.jose.jwk.ECKey
@@ -23,17 +24,27 @@ import com.nimbusds.jwt.SignedJWT
 import io.ktor.client.HttpClient
 import java.time.Instant
 
+/**
+ * Verifies self-signed DID bearer tokens. Tokens must name [audience] in `aud`; it is mandatory,
+ * so a token meant for another service is never accepted by accident.
+ */
 data class DIDTokenVerifier(
     private val resolver: DIDResolver = DIDResolver,
-    private val audience: String? = null,
+    private val audience: String,
     private val config: JWTConfig,
 ) {
+    init {
+        require(audience.isNotBlank()) { "An audience is required to verify DID tokens" }
+    }
+
     suspend fun verify(
         token: String,
         httpClient: HttpClient,
     ): DIDPrincipal {
         val jwt = SignedJWT.parse(token)
         val claims = jwt.jwtClaimsSet
+
+        require(jwt.header.type == JOSEObjectType.JWT) { "JWT header `typ` must be ${JOSEObjectType.JWT}" }
 
         val did = claims.issuer ?: throw IllegalArgumentException("JWT missing `iss` claim")
         require(did.startsWith("did:")) { "Issuer is not a DID: $did" }
@@ -69,7 +80,7 @@ data class DIDTokenVerifier(
             "JWT duration ($duration seconds) is outside the allowed 0 to ${config.maxTokenDurationSeconds} seconds"
         }
 
-        require(audience == null || claims.audience.contains(audience)) {
+        require(claims.audience.contains(audience)) {
             "JWT audience mismatch: expected $audience"
         }
 

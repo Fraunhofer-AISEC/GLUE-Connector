@@ -17,6 +17,7 @@ package de.fraunhofer.aisec.glue.auth
 
 import de.fraunhofer.aisec.glue.auth.config.AuthConfig
 import io.ktor.client.HttpClient
+import io.ktor.client.engine.cio.CIO
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsChannel
@@ -41,7 +42,7 @@ import java.util.UUID
 
 fun Route.addAuthenticationRoutes(config: AuthConfig) =
     route("/auth") {
-        val proxClient = HttpClient { followRedirects = false }
+        val proxClient = HttpClient(CIO) { followRedirects = false }
         application.monitor.subscribe(ApplicationStopped) { proxClient.close() }
 
         route("/oid4vp/session/{id}") {
@@ -76,7 +77,7 @@ private suspend fun ApplicationCall.forward(
     val proxyResponse =
         client.request(target) {
             method = request.httpMethod
-            request.headers.forEach { name, values -> if (isForwardable(name)) headers.appendAll(name, values) }
+            forwardedRequestHeaders.forEach { name -> request.headers.getAll(name)?.let { headers.appendAll(name, it) } }
 
             val channel = receiveChannel()
             setBody(
@@ -89,9 +90,7 @@ private suspend fun ApplicationCall.forward(
             )
         }
 
-    proxyResponse.headers.forEach { name, values ->
-        if (isForwardable(name)) values.forEach { response.header(name, it) }
-    }
+    forwardedResponseHeaders.forEach { name -> proxyResponse.headers.getAll(name)?.forEach { response.header(name, it) } }
 
     val proxyChannel = proxyResponse.bodyAsChannel()
     respond(
@@ -107,22 +106,11 @@ private suspend fun ApplicationCall.forward(
     )
 }
 
-private val unforwardedHeaders =
-    listOf(
-        HttpHeaders.Host,
-        HttpHeaders.ContentType,
-        HttpHeaders.ContentLength,
-        HttpHeaders.TransferEncoding,
-        HttpHeaders.Connection,
-        "Keep-Alive",
-        HttpHeaders.ProxyAuthenticate,
-        HttpHeaders.ProxyAuthorization,
-        HttpHeaders.TE,
-        HttpHeaders.Trailer,
-        HttpHeaders.Upgrade,
-    )
+// Everything else is dropped, so credentials like Authorization and Cookie never reach the verifier.
+private val forwardedRequestHeaders = listOf(HttpHeaders.Accept)
 
-private fun isForwardable(header: String) = unforwardedHeaders.none { it.equals(header, ignoreCase = true) }
+// Content-Type and Content-Length are set separately.
+private val forwardedResponseHeaders = listOf(HttpHeaders.CacheControl)
 
 private inline fun <reified E : Throwable, T> tryOrNull(block: () -> T): T? =
     try {
