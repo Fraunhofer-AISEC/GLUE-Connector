@@ -21,6 +21,7 @@ import de.fraunhofer.aisec.glue.auth.dcql.Query
 import de.fraunhofer.aisec.glue.auth.waltid.WaltPresentedCredential
 import de.fraunhofer.aisec.glue.auth.waltid.WaltSessionInfo
 import de.fraunhofer.aisec.glue.did.DIDPrincipal
+import de.fraunhofer.aisec.glue.did.forLog
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.log
 import io.ktor.server.auth.principal
@@ -91,7 +92,7 @@ suspend fun ApplicationCall.challenge(
     }
     val principal = principal<DIDPrincipal>() ?: throw VerificationChallengeException.Unauthenticated()
 
-    log.debug("challenging authenticated client '{}' for ray '{}'", principal.did, ray.toString())
+    log.debug("challenging authenticated client '{}' for ray '{}'", principal.did.forLog(), ray.forLog())
 
     val session =
         try {
@@ -99,7 +100,7 @@ suspend fun ApplicationCall.challenge(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            log.error("failed to resolve verification session for client '{}', ray '{}'", principal.did, ray.toString(), e)
+            log.error("failed to resolve verification session for client '{}', ray '{}'", principal.did.forLog(), ray.forLog(), e)
             throw VerificationChallengeException.SessionResolutionFailed(ray, e)
         }
 
@@ -108,18 +109,23 @@ suspend fun ApplicationCall.challenge(
 
     when {
         session.isVerified && unbound -> {
-            log.warn("session '{}' for client '{}' presented credentials not bound to '{}'", session.id, principal.did, holder)
+            log.warn(
+                "session '{}' for client '{}' presented credentials not bound to '{}'",
+                session.id.forLog(),
+                principal.did.forLog(),
+                holder.forLog(),
+            )
             manager.forgetSession(principal.did, ray, query, issuers, session.id)
             throw VerificationChallengeException.PresentationFailed(session, ray)
         }
 
         session.isVerified -> {
-            log.debug("client '{}' satisfied verification session '{}'", principal.did, session.id)
+            log.debug("client '{}' satisfied verification session '{}'", principal.did.forLog(), session.id.forLog())
             return PresentedCredentials(session.presentedCredentials)
         }
 
         session.attempted && !session.reattemptable -> {
-            log.warn("session '{}' for client '{}' failed and is not reattemptable", session.id, principal.did)
+            log.warn("session '{}' for client '{}' failed and is not reattemptable", session.id.forLog(), principal.did.forLog())
             manager.forgetSession(principal.did, ray, query, issuers, session.id)
             throw VerificationChallengeException.PresentationFailed(session, ray)
         }
@@ -127,9 +133,9 @@ suspend fun ApplicationCall.challenge(
         else -> {
             log.debug(
                 "client '{}' has not completed session '{}' (status={})",
-                principal.did,
-                session.id,
-                session.status,
+                principal.did.forLog(),
+                session.id.forLog(),
+                session.status.forLog(),
             )
             throw VerificationChallengeException.PresentationRequired(session, ray)
         }

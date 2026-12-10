@@ -22,6 +22,7 @@ import de.fraunhofer.aisec.glue.auth.waltid.VerifierManager
 import de.fraunhofer.aisec.glue.did.DIDDocument
 import de.fraunhofer.aisec.glue.did.DIDResolver
 import de.fraunhofer.aisec.glue.did.DIDTokenVerifier
+import de.fraunhofer.aisec.glue.did.forLog
 import io.ktor.client.*
 import io.ktor.client.engine.cio.*
 import io.ktor.client.plugins.*
@@ -35,6 +36,7 @@ import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.util.*
 import org.slf4j.LoggerFactory
+import java.text.ParseException
 
 const val DID_AUTH = "did-auth"
 
@@ -73,7 +75,15 @@ fun Application.installAuthentication(config: AuthConfig) {
                     // throws exception on error (like invalid token)
                     tokenVerifier.verify(credential.token, client)
                 } catch (ex: Exception) {
-                    application.log.warn("DID authentication failed", ex)
+                    when (ex) {
+                        is IllegalArgumentException, is ParseException, is UnsupportedOperationException, is ClientRequestException -> {
+                            application.log.debug("DID authentication rejected: {}", ex.message.forLog())
+                        }
+
+                        else -> {
+                            application.log.warn("DID authentication failed: {}", ex.message.forLog(), ex)
+                        }
+                    }
                     return@authenticate null
                 }
             }
@@ -147,7 +157,7 @@ private fun StatusPagesConfig.installChallengeHandling() {
     }
 
     exception<VerificationChallengeException.SessionResolutionFailed> { call, cause ->
-        call.application.log.error("session resolution failure for ray '{}'", cause.ray.toString(), cause)
+        call.application.log.error("session resolution failure for ray '{}'", cause.ray.forLog(), cause)
         call.respond(
             HttpStatusCode.ServiceUnavailable,
             ProblemDetail(

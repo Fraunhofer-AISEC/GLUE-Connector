@@ -21,6 +21,7 @@ import de.fraunhofer.aisec.glue.auth.ChallengeRay
 import de.fraunhofer.aisec.glue.auth.IssuerTrust
 import de.fraunhofer.aisec.glue.auth.config.WaltConfig
 import de.fraunhofer.aisec.glue.auth.dcql.Query
+import de.fraunhofer.aisec.glue.did.forLog
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.expectSuccess
@@ -62,7 +63,7 @@ internal class DefaultVerifierManager(
     }
 
     private suspend fun createSession(key: SessionKey): WaltSessionInfo {
-        log.info("creating verification session for client '{}'.", key.did)
+        log.info("creating verification session for client '{}'.", key.did.forLog())
 
         // Naming policies replaces the verifier's default, so the signature check is listed as well.
         // Expiry, not-before and status pass for credentials that carry no such claim.
@@ -123,7 +124,7 @@ internal class DefaultVerifierManager(
         return when (response.status) {
             HttpStatusCode.OK -> {
                 response.body<WaltSessionInfo>().also {
-                    log.info("checked verification session '{}', state is '{}'.", sessionId, it.status)
+                    log.info("checked verification session '{}', state is '{}'.", sessionId.forLog(), it.status.forLog())
                 }
             }
 
@@ -136,7 +137,7 @@ internal class DefaultVerifierManager(
                 log.error(
                     "failed to fetch session from verifier: status {} with message '{}'.",
                     response.status,
-                    message,
+                    message.forLog(),
                 )
                 throw IllegalStateException("failed to fetch session from verifier")
             }
