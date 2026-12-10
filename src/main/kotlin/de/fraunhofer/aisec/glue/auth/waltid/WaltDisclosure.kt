@@ -20,7 +20,7 @@ import com.fasterxml.jackson.databind.JsonNode
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class WaltDisclosure(
-    val name: String,
-    val value: JsonNode,
+    val name: String? = null,
+    val value: JsonNode? = null,
     val salt: String? = null,
 )

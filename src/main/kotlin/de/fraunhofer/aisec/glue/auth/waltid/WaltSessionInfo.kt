@@ -20,7 +20,6 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.fasterxml.jackson.databind.JsonNode
-import de.fraunhofer.aisec.glue.auth.dcql.Query
 import java.time.Instant
 
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -116,7 +115,7 @@ data class WaltAuthorizationRequest(
     @param:JsonProperty("request_uri_method") val requestUriMethod: String? = null,
     @param:JsonProperty("nonce") val nonce: String? = null,
     @param:JsonProperty("state") val state: String? = null,
-    @param:JsonProperty("dcql_query") val dcqlQuery: Query? = null,
+    @param:JsonProperty("dcql_query") val dcqlQuery: JsonNode? = null,
     @param:JsonProperty("client_metadata") val clientMetadata: JsonNode? = null,
     @param:JsonProperty("transaction_data") val transactionData: List<String>? = null,
 )
