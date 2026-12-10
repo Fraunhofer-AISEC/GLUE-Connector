@@ -11,7 +11,8 @@ The latter can ensure additional assurance, by requiring the requester to presen
 
 The client self-signs a JWT and sends it as `Authorization: Bearer <jwt>`.
 
-- `iss` is the client's DID (`did:key` or `did:web`)
+- `iss` is the client's DID (`did:key`, `did:jwk` or `did:web`); keys must be Ed25519 (`EdDSA`) or P-256 (`ES256`), the JWS `alg` must match the key
+  (`did:key` and Multikey `publicKeyMultibase` in `did:web` documents carry either; `did:jwk` embeds the public JWK, and a key marked `"use": "enc"` is not accepted for authentication)
 - the JWT header carries `typ: JWT`; tokens with another or no `typ` are rejected
 - `aud` must contain the connector's `IdentityConfig.audience`, which must not be blank (installing authentication fails otherwise)
 - the system resolves the DID to a key (may involve a web-lookup) and verifies the token
@@ -36,7 +37,7 @@ or the certificates their signing certificate must chain to (`IssuerTrust.X509`)
 It is mandatory, because the verifier otherwise accepts a credential from any issuer, including one the client issued to itself.
 Pass `holder = <DID>` to additionally require every presented credential to be bound to that DID.
 A credential with `cnf.jwk` is bound if that key's JWK thumbprint matches a key under `authentication` in the DID's document
-(`did:key` or an allowed `did:web`); otherwise `cnf.kid` or the subject must be that DID.
+(`did:key`, `did:jwk` or an allowed `did:web`); otherwise `cnf.kid` or the subject must be that DID.
 
 `challenge` returns the presented credentials only once the session is verified.
 In every other case it throws a `VerificationChallengeException`,

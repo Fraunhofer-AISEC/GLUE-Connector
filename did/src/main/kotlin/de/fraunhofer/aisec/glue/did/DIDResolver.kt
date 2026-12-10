@@ -16,6 +16,8 @@
 package de.fraunhofer.aisec.glue.did
 
 import com.nimbusds.jose.jwk.JWK
+import com.nimbusds.jose.jwk.KeyUse
+import com.nimbusds.jose.util.Base64URL
 import io.ktor.client.*
 import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.request.*
@@ -29,11 +31,13 @@ object DIDResolver {
     // TODO: caching, static overwrites, request authentication
 
     private const val MAX_DOCUMENT_SIZE = 64 * 1024L
+    private const val MAX_DID_JWK_SIZE = 2048
+    private val base64Url = Regex("[A-Za-z0-9_-]+")
     private val hostLabel = Regex("[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?", RegexOption.IGNORE_CASE)
     private val pathSegment = Regex("[A-Za-z0-9._-]+")
 
     /**
-     * Resolves [did]; did:web documents are only fetched from [webHosts], see [JWTConfig.didWebHosts].
+     * Resolves [did] (did:key, did:jwk or did:web; keys are Ed25519 or P-256); did:web documents are only fetched from [webHosts], see [JWTConfig.didWebHosts].
      */
     suspend fun resolve(
         did: String,
@@ -42,6 +46,7 @@ object DIDResolver {
     ): DIDDocument =
         when {
             did.startsWith("did:key:") -> resolveDidKey(did)
+            did.startsWith("did:jwk:") -> resolveDidJwk(did)
             did.startsWith("did:web:") -> resolveDidWeb(did, httpClient, webHosts)
             else -> throw UnsupportedOperationException("Unsupported DID method: $did")
         }
@@ -51,6 +56,22 @@ object DIDResolver {
         val jwk = DIDKeys.fromMultibase(multibaseKey)
         val method = VerificationMethod(id = "$did#$multibaseKey", type = DIDKeys.methodType(jwk), publicKeyJwk = jwk)
         return DIDDocument(id = did, verificationMethods = listOf(method), authentication = listOf(method.id))
+    }
+
+    /**
+     * did:jwk: the DID carries the base64url-encoded public JWK. The key is used for authentication
+     * unless it is marked `"use": "enc"`.
+     */
+    private fun resolveDidJwk(did: String): DIDDocument {
+        val encoded = did.removePrefix("did:jwk:")
+        require(encoded.length <= MAX_DID_JWK_SIZE && base64Url.matches(encoded)) { "Invalid did:jwk encoding" }
+        val jwk = DIDKeys.requireVerifiable(JWK.parse(Base64URL.from(encoded).decodeToString()))
+        val method = VerificationMethod(id = "$did#0", type = "JsonWebKey2020", publicKeyJwk = jwk)
+        return DIDDocument(
+            id = did,
+            verificationMethods = listOf(method),
+            authentication = if (jwk.keyUse == KeyUse.ENCRYPTION) emptyList() else listOf(method.id),
+        )
     }
 
     private suspend fun resolveDidWeb(
