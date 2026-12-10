@@ -134,8 +134,10 @@ class PresentedCredentials(
 ) {
     operator fun get(queryId: String): WaltPresentedCredential? = byQueryId[queryId]?.firstOrNull()
 
-    val claims: Map<String, JsonNode>
-        get() = byQueryId.values.flatten().fold(mutableMapOf()) { acc, c -> acc.apply { putAll(c.claims) } }
+    fun claim(
+        queryId: String,
+        name: String,
+    ): JsonNode? = get(queryId)?.claims?.get(name)
 
     fun summary(): String =
         byQueryId.entries.joinToString(prefix = "PresentedCredentials(", postfix = ")") { (queryId, creds) ->
