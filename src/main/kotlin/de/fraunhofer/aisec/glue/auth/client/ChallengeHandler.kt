@@ -28,7 +28,6 @@ import io.ktor.util.*
 import io.ktor.utils.io.*
 import org.slf4j.LoggerFactory
 
-private val ChallengeAttemptsKey = AttributeKey<UInt>("OpenID4VPChallengeAttempts")
 private val log = LoggerFactory.getLogger("OpenID4VPChallengeHandler")
 
 val ChallengeHandler =
@@ -46,10 +45,10 @@ val ChallengeHandler =
 
         client.plugin(HttpSend).intercept { request ->
             var call = execute(request)
-            val attempts = request.attributes.getOrNull(ChallengeAttemptsKey) ?: 0U
+            var attempts = 0U
 
-            val url = call.response.requiredPresentationUrl()
-            if (url != null && attempts < pluginConfig.maxAttempts) {
+            while (attempts < pluginConfig.maxAttempts) {
+                val url = call.response.requiredPresentationUrl() ?: break
                 if (!namesAllowedVerifier(url, pluginConfig.verifierHosts + request.url.host)) {
                     log.warn("ignoring presentation challenge from '{}': it names a verifier that is not allowed", request.url.host)
                     return@intercept call
@@ -99,7 +98,7 @@ val ChallengeHandler =
                 log.debug("wallet accepted presentation for '{}' ({})", url, response.status)
                 log.trace("wallet presentation response for '{}': {}", url, body)
 
-                request.attributes.put(ChallengeAttemptsKey, attempts + 1U)
+                attempts++
                 call = execute(request)
 
                 if (call.response.status == HttpStatusCode.Forbidden) {

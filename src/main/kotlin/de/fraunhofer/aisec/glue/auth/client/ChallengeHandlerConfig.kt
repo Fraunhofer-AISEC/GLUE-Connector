@@ -21,6 +21,10 @@ import io.ktor.client.HttpClient
 data class ChallengeHandlerConfig(
     var client: HttpClient? = null,
     var walt: WaltConfig? = null,
+    /**
+     * Maximum number of presentations the wallet makes for a single request. The request is sent
+     * again after each presentation; a challenge that remains after the last one is returned as is.
+     */
     var maxAttempts: UInt = 1U,
     /**
      * Hosts a challenge may send the wallet to, besides the host that issued the challenge.
