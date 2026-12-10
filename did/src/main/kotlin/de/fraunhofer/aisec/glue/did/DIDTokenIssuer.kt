@@ -22,8 +22,6 @@ import com.nimbusds.jwt.*
 import java.time.Instant
 import java.util.Date
 import java.util.UUID
-import kotlin.collections.component1
-import kotlin.collections.component2
 
 data class DIDTokenIssuer(
     private val id: String,

@@ -21,7 +21,6 @@ import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.fasterxml.jackson.databind.JsonNode
 import de.fraunhofer.aisec.glue.auth.dcql.Query
-import kotlinx.serialization.SerialName
 import java.time.Instant
 
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -74,6 +73,8 @@ data class WaltSessionInfo(
         REQUEST_URI,
         REQUEST_URI_SIGNED,
         DC_API,
+
+        @JsonEnumDefaultValue UNRECOGNIZED,
     }
 }
 

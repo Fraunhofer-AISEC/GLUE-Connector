@@ -15,6 +15,7 @@
  */
 package de.fraunhofer.aisec.glue.auth
 
+import com.fasterxml.jackson.databind.DeserializationFeature
 import de.fraunhofer.aisec.glue.auth.config.AuthConfig
 import de.fraunhofer.aisec.glue.auth.waltid.DefaultVerifierManager
 import de.fraunhofer.aisec.glue.auth.waltid.VerifierManager
@@ -46,7 +47,8 @@ fun Application.installAuthentication(config: AuthConfig) {
         }
     val verifierClient =
         HttpClient(CIO) {
-            install(ContentNegotiation) { jackson() }
+            // The verifier is not pinned to a version, so values this code does not know must not fail the whole session
+            install(ContentNegotiation) { jackson { enable(DeserializationFeature.READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE) } }
             defaultRequest {
                 url(config.walt.verifierServer)
             }
@@ -120,7 +122,7 @@ private fun StatusPagesConfig.installChallengeHandling() {
             HttpStatusCode.Forbidden,
             ProblemDetail.RequiredPresentation(
                 instance = sessionInstance(cause.session.id),
-                endpoint = sessionInstance(cause.session.id),
+                endpoint = "${sessionInstance(cause.session.id)}/request",
                 authorizationRequestUrl = cause.session.properAuthorizationRequestUrl ?: "",
             ),
         )

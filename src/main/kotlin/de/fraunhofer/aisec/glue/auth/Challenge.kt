@@ -17,8 +17,6 @@ package de.fraunhofer.aisec.glue.auth
 
 import com.fasterxml.jackson.databind.JsonNode
 import de.fraunhofer.aisec.glue.auth.dcql.Query
-import de.fraunhofer.aisec.glue.auth.waltid.VerifierManager
-import de.fraunhofer.aisec.glue.auth.waltid.WaltPolicyResult
 import de.fraunhofer.aisec.glue.auth.waltid.WaltPresentedCredential
 import de.fraunhofer.aisec.glue.auth.waltid.WaltSessionInfo
 import de.fraunhofer.aisec.glue.did.DIDPrincipal

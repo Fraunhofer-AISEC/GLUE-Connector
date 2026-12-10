@@ -16,7 +16,6 @@
 package de.fraunhofer.aisec.glue.auth
 
 import de.fraunhofer.aisec.glue.auth.config.AuthConfig
-import de.fraunhofer.aisec.glue.did.DIDPrincipal
 import io.ktor.client.HttpClient
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
