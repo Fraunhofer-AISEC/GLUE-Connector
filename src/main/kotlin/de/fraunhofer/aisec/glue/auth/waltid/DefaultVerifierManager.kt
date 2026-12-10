@@ -80,7 +80,7 @@ internal class DefaultVerifierManager(
             )
 
         val creation =
-            client.post("/verification-session/create") {
+            client.post(config.verifierUrl("verification-session/create")) {
                 expectSuccess = true
                 header(HttpHeaders.ContentType, ContentType.Application.Json)
                 setBody(setup)
@@ -117,7 +117,7 @@ internal class DefaultVerifierManager(
     }
 
     private suspend fun fetchSessionById(sessionId: String): WaltSessionInfo? {
-        val response = client.get("/verification-session/$sessionId/info")
+        val response = client.get(config.verifierUrl("verification-session/$sessionId/info"))
 
         return when (response.status) {
             HttpStatusCode.OK -> {

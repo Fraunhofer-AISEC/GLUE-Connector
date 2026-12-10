@@ -49,9 +49,6 @@ fun Application.installAuthentication(config: AuthConfig) {
         HttpClient(CIO) {
             // The verifier is not pinned to a version, so values this code does not know must not fail the whole session
             install(ContentNegotiation) { jackson { enable(DeserializationFeature.READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE) } }
-            defaultRequest {
-                url(config.walt.verifierServer)
-            }
         }
     monitor.subscribe(ApplicationStopped) {
         client.close()

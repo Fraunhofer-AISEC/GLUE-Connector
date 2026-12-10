@@ -15,6 +15,8 @@
  */
 package de.fraunhofer.aisec.glue.auth.config
 
+import io.ktor.http.Url
+
 /**
  * Addresses and references for the walt.id services backing the OpenID4VP flow.
  */
@@ -54,6 +56,16 @@ interface WaltConfig {
      */
     val walletDidReference: String
 
+    /**
+     * [path] below [verifierServer], keeping the base's own path.
+     */
+    fun verifierUrl(path: String): String = joinUrl(verifierServer, path)
+
+    /**
+     * [path] below [walletServer], keeping the base's own path.
+     */
+    fun walletUrl(path: String): String = joinUrl(walletServer, path)
+
     data class Static(
         override val verifierServer: String,
         override val verifierUrlHost: String,
@@ -62,5 +74,22 @@ interface WaltConfig {
         override val walletId: String,
         override val walletKeyReference: String,
         override val walletDidReference: String,
-    ) : WaltConfig
+    ) : WaltConfig {
+        init {
+            requireHttpUrl("verifierServer", verifierServer)
+            requireHttpUrl("walletServer", walletServer)
+        }
+    }
+}
+
+private fun joinUrl(
+    base: String,
+    path: String,
+) = base.trimEnd('/') + "/" + path.trimStart('/')
+
+private fun requireHttpUrl(
+    name: String,
+    value: String,
+) = require(runCatching { Url(value).protocol }.getOrNull()?.name in setOf("http", "https")) {
+    "$name must be an http(s) URL, got '$value'"
 }

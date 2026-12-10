@@ -66,7 +66,7 @@ private suspend fun ApplicationCall.forwardToSession(
                     detail = "The session id must be a UUID",
                 ),
             )
-    forward(client, "${config.walt.verifierServer}/verification-session/$id/$endpoint")
+    forward(client, config.walt.verifierUrl("verification-session/$id/$endpoint"))
 }
 
 private suspend fun ApplicationCall.forward(

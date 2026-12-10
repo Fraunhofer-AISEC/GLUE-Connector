@@ -70,7 +70,7 @@ val ChallengeHandler =
 
                 val response =
                     try {
-                        walletClient.post("/wallet/${walt.walletId}/credentials/present") {
+                        walletClient.post(walt.walletUrl("wallet/${walt.walletId}/credentials/present")) {
                             header(HttpHeaders.ContentType, ContentType.Application.Json)
                             setBody(presentRequest)
                             expectSuccess = true
