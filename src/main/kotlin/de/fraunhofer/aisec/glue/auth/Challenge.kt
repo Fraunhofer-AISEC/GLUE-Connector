@@ -64,6 +64,8 @@ sealed class VerificationChallengeException(
  * Returns normally if — and only if — the caller's session is verified. Otherwise throws a
  * [VerificationChallengeException] describing why.
  *
+ * Only credentials issued by [issuers] are accepted.
+ *
  * If [holder] is given, every presented credential must be bound to that DID (`cnf.kid` or its
  * subject); otherwise the session counts as failed. This requires [query] to demand
  * cryptographic holder binding, since the verifier only proves possession of the key then.
@@ -74,6 +76,7 @@ sealed class VerificationChallengeException(
 suspend fun ApplicationCall.challenge(
     ray: ChallengeRay,
     query: Query,
+    issuers: IssuerTrust,
     holder: String? = null,
 ): PresentedCredentials {
     val manager = application.attributes[VerifierManagerKey]
@@ -87,7 +90,7 @@ suspend fun ApplicationCall.challenge(
 
     val session =
         try {
-            manager.obtainSession(principal.did, ray, query)
+            manager.obtainSession(principal.did, ray, query, issuers)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -101,7 +104,7 @@ suspend fun ApplicationCall.challenge(
     when {
         session.isVerified && unbound -> {
             log.warn("session '{}' for client '{}' presented credentials not bound to '{}'", session.id, principal.did, holder)
-            manager.forgetSession(principal.did, ray, query)
+            manager.forgetSession(principal.did, ray, query, issuers)
             throw VerificationChallengeException.PresentationFailed(session, ray)
         }
 
@@ -112,7 +115,7 @@ suspend fun ApplicationCall.challenge(
 
         session.attempted && !session.reattemptable -> {
             log.warn("session '{}' for client '{}' failed and is not reattemptable", session.id, principal.did)
-            manager.forgetSession(principal.did, ray, query)
+            manager.forgetSession(principal.did, ray, query, issuers)
             throw VerificationChallengeException.PresentationFailed(session, ray)
         }
 

@@ -23,6 +23,7 @@ import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
+import io.ktor.utils.io.readBuffer
 import io.ktor.utils.io.readRemaining
 import kotlinx.io.readByteArray
 import kotlinx.serialization.json.*
@@ -114,10 +115,8 @@ object DIDResolver {
 
         val body =
             httpClient
-                .get(url) { expectSuccess = true }
-                .bodyAsChannel()
-                .readRemaining(MAX_DOCUMENT_SIZE + 1)
-                .readByteArray()
+                .prepareGet(url) { expectSuccess = true }
+                .execute { it.bodyAsChannel().readBuffer(MAX_DOCUMENT_SIZE + 1).readByteArray() }
         require(body.size <= MAX_DOCUMENT_SIZE) { "DID document at $url exceeds $MAX_DOCUMENT_SIZE bytes" }
 
         val json = Json.parseToJsonElement(body.decodeToString())

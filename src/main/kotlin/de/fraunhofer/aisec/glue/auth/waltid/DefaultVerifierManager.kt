@@ -15,7 +15,10 @@
  */
 package de.fraunhofer.aisec.glue.auth.waltid
 
+import com.fasterxml.jackson.databind.JsonNode
+import com.fasterxml.jackson.databind.node.JsonNodeFactory
 import de.fraunhofer.aisec.glue.auth.ChallengeRay
+import de.fraunhofer.aisec.glue.auth.IssuerTrust
 import de.fraunhofer.aisec.glue.auth.config.WaltConfig
 import de.fraunhofer.aisec.glue.auth.dcql.Query
 import io.ktor.client.HttpClient
@@ -49,8 +52,9 @@ internal class DefaultVerifierManager(
         did: String,
         ray: ChallengeRay,
         query: Query,
+        issuers: IssuerTrust,
     ): WaltSessionInfo {
-        val key = SessionKey(did, ray, query)
+        val key = SessionKey(did, ray, query, issuers)
         return locks[Math.floorMod(key.hashCode(), LOCK_STRIPES)].withLock {
             val sessionId = synchronized(lookupCache) { lookupCache[key] }
             sessionId?.let { fetchSessionById(it) }?.takeUnless { it.isExpired } ?: createSession(key)
@@ -60,6 +64,9 @@ internal class DefaultVerifierManager(
     private suspend fun createSession(key: SessionKey): WaltSessionInfo {
         log.info("creating verification session for client '{}'.", key.did)
 
+        // Naming policies replaces the verifier's default, so the signature check is listed as well.
+        val issuerPolicy = key.issuers.toPolicy()
+        val policies = WaltPolicies(listOf(JsonNodeFactory.instance.textNode(SIGNATURE_POLICY), issuerPolicy))
         val setup =
             WaltSessionSetup(
                 urlConfig =
@@ -67,7 +74,7 @@ internal class DefaultVerifierManager(
                         host = config.verifierUrlHost,
                         prefix = config.verifierUrlPrefix,
                     ),
-                coreFlow = WaltSessionSetup.CoreFlow(key.query),
+                coreFlow = WaltSessionSetup.CoreFlow(key.query, policies),
             )
 
         val creation =
@@ -81,6 +88,11 @@ internal class DefaultVerifierManager(
         val session = fetchSessionById(sessionId)
 
         if (session != null) {
+            // Fail closed if the verifier dropped the issuer policy, as it then accepts any issuer.
+            val applied = session.policies?.credentialPolicies.orEmpty()
+            check(applied.any { it.path(POLICY) == issuerPolicy.path(POLICY) }) {
+                "verifier did not apply the issuer policy to session '$sessionId'"
+            }
             synchronized(lookupCache) { lookupCache[key] = sessionId }
             return session
         } else {
@@ -93,8 +105,9 @@ internal class DefaultVerifierManager(
         did: String,
         ray: ChallengeRay,
         query: Query,
+        issuers: IssuerTrust,
     ) {
-        synchronized(lookupCache) { lookupCache.remove(SessionKey(did, ray, query)) }
+        synchronized(lookupCache) { lookupCache.remove(SessionKey(did, ray, query, issuers)) }
     }
 
     private suspend fun fetchSessionById(sessionId: String): WaltSessionInfo? {
@@ -123,13 +136,31 @@ internal class DefaultVerifierManager(
         }
     }
 
+    private fun IssuerTrust.toPolicy(): JsonNode =
+        JsonNodeFactory.instance.objectNode().apply {
+            when (this@toPolicy) {
+                is IssuerTrust.DIDs -> {
+                    put(POLICY, "allowed-issuer")
+                    putArray("allowed_issuer").apply { dids.forEach(::add) }
+                }
+
+                is IssuerTrust.X509 -> {
+                    put(POLICY, "x509-trust")
+                    putArray("trustRoots").apply { roots.forEach(::add) }
+                }
+            }
+        }
+
     private data class SessionKey(
         val did: String,
         val ray: ChallengeRay,
         val query: Query,
+        val issuers: IssuerTrust,
     )
 
     private companion object {
+        const val POLICY = "policy"
+        const val SIGNATURE_POLICY = "signature"
         const val MAX_CACHED_SESSIONS = 10_000
         const val LOCK_STRIPES = 64
     }

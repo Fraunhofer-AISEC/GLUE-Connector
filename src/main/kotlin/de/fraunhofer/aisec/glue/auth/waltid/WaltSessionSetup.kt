@@ -32,6 +32,7 @@ internal data class WaltSessionSetup(
 ) {
     data class CoreFlow(
         @param:JsonProperty("dcql_query") val query: Query,
+        val policies: WaltPolicies,
     )
 
     data class URLConfig(

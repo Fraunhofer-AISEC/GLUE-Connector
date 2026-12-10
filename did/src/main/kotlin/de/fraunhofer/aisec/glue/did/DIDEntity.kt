@@ -20,4 +20,7 @@ import com.nimbusds.jose.jwk.JWK
 data class DIDEntity(
     val did: String,
     val jwk: JWK,
-)
+) {
+    // Leaves out the JWK, as it holds the private key.
+    override fun toString() = "DIDEntity(did=$did)"
+}

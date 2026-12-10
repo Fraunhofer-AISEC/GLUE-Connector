@@ -34,10 +34,14 @@ open class ProblemDetail(
         val endpoint: String,
         val authorizationRequestUrl: String,
     ) : ProblemDetail(
-            type = "required-verifiable-credential-presentation", // TODO: proper type?
+            type = TYPE,
             status = HttpStatusCode.Forbidden.value,
             title = "Verifiable credential presentation required",
             detail = "Access to this endpoint requires presenting one or more verifiable credentials",
             instance = instance,
-        )
+        ) {
+        companion object {
+            const val TYPE = "required-verifiable-credential-presentation" // TODO: proper type?
+        }
+    }
 }

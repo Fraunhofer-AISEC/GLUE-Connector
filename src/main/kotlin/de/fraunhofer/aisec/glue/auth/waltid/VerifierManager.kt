@@ -16,18 +16,20 @@
 package de.fraunhofer.aisec.glue.auth.waltid
 
 import de.fraunhofer.aisec.glue.auth.ChallengeRay
+import de.fraunhofer.aisec.glue.auth.IssuerTrust
 import de.fraunhofer.aisec.glue.auth.dcql.Query
 
 interface VerifierManager {
     /**
      * Returns the current session of a given DID with associated ray information, or creates
-     * one if there is none or it expired. Concurrent calls for the same DID, ray and query
-     * share one session.
+     * one if there is none or it expired. Concurrent calls for the same DID, ray, query and
+     * issuers share one session. The session only accepts credentials from [issuers].
      */
     suspend fun obtainSession(
         did: String,
         ray: ChallengeRay,
         query: Query,
+        issuers: IssuerTrust,
     ): WaltSessionInfo
 
     /**
@@ -38,5 +40,6 @@ interface VerifierManager {
         did: String,
         ray: ChallengeRay,
         query: Query,
+        issuers: IssuerTrust,
     )
 }

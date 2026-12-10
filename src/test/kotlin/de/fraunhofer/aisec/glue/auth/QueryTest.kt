@@ -157,7 +157,7 @@ class QueryTest {
         routing {
             authenticate(DID_AUTH) {
                 get("/test") {
-                    val result = call.challenge(TestRay, query)
+                    val result = call.challenge(TestRay, query, TestConfig.issuers)
                     call.respond(HttpStatusCode.OK, "")
                 }
             }
@@ -183,6 +183,7 @@ class QueryTest {
                             defaultRequest { url(config.walt.walletServer) }
                         }
                     this.walt = config.walt
+                    this.verifierHosts = setOf(Url(config.walt.verifierUrlPrefix).host)
                 }
             }
         val response =

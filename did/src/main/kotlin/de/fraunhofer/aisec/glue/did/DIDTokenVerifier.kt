@@ -64,8 +64,8 @@ data class DIDTokenVerifier(
         require(nbf.time / 1000 - config.clockSkewSeconds <= now) { "JWT not yet valid" }
 
         val duration = (exp.time - nbf.time) / 1000
-        require(duration <= config.maxTokenDurationSeconds) {
-            "JWT duration ($duration seconds) exceeds maximum allowed (${config.maxTokenDurationSeconds} seconds)"
+        require(duration in 0..config.maxTokenDurationSeconds) { // prevent underflow
+            "JWT duration ($duration seconds) is outside the allowed 0 to ${config.maxTokenDurationSeconds} seconds"
         }
 
         require(audience == null || claims.audience.contains(audience)) {

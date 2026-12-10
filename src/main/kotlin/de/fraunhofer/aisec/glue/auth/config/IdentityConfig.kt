@@ -41,5 +41,8 @@ interface IdentityConfig {
         override val audience: String,
         override val did: String,
         override val key: JWK,
-    ) : IdentityConfig
+    ) : IdentityConfig {
+        // Leaves out the private key.
+        override fun toString() = "Static(audience=$audience, did=$did)"
+    }
 }

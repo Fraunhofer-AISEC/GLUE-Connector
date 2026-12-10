@@ -67,4 +67,7 @@ data class DIDTokenIssuer(
             it.sign(signer)
         }
     }
+
+    // Leaves out the private key.
+    override fun toString() = "DIDTokenIssuer(id=$id)"
 }

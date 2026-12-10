@@ -22,6 +22,17 @@ import de.fraunhofer.aisec.glue.did.DIDFactory
 import de.fraunhofer.aisec.glue.did.JWTConfig
 
 object TestConfig {
+    /**
+     * The issuer of ./auth-integration-test/config/issuer2/issuer2-profiles.conf
+     */
+    val issuers =
+        IssuerTrust.DIDs(
+            setOf(
+                "did:jwk:eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6IkcwUklOQmlGLW9RVUQzZDVER25lZ1F1WGVuSTI5SkRhTUdvTXZpb0tSQk0iLCJ5" +
+                    "IjoiZWQzZUZHczJwRXRycDd2QVo3QkxjYnJVdHBLa1lXQVQySlBVUUs0bE40RSJ9",
+            ),
+        )
+
     fun createID() = DIDFactory.generate()
 
     fun createConfig(): AuthConfig {

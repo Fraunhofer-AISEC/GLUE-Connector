@@ -22,4 +22,8 @@ data class ChallengeHandlerConfig(
     var client: HttpClient? = null,
     var walt: WaltConfig? = null,
     var maxAttempts: UInt = 1U,
+    /**
+     * Hosts a challenge may send the wallet to, besides the host that issued the challenge.
+     */
+    var verifierHosts: Set<String> = emptySet(),
 )

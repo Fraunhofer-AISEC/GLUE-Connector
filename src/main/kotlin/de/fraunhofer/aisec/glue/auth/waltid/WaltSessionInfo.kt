@@ -41,6 +41,7 @@ data class WaltSessionInfo(
     val requestMode: RequestMode? = null,
     @JsonProperty("presented_credentials")
     val presentedCredentials: Map<String, List<WaltPresentedCredential>> = emptyMap(),
+    val policies: WaltPolicies? = null,
     // val policies: List<WaltPolicyResult> = emptyList(), FIXME
     // TODO: https://github.com/walt-id/waltid-identity/blob/33f4366070888c730131f9441e05533a89f28e6f/waltid-libraries/protocols/waltid-openid4vp-verifier/src/commonMain/kotlin/id/walt/verifier2/data/Verification2Session.kt
 ) {
@@ -75,6 +76,15 @@ data class WaltSessionInfo(
         DC_API,
     }
 }
+
+/**
+ * Policies of a session. Each credential policy is either a name or an object naming it as `policy`.
+ */
+@JsonIgnoreProperties(ignoreUnknown = true)
+@JsonInclude(JsonInclude.Include.NON_NULL)
+data class WaltPolicies(
+    @param:JsonProperty("vc_policies") val credentialPolicies: List<JsonNode>? = null,
+)
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)

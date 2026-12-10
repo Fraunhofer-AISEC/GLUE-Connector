@@ -48,9 +48,12 @@ val ChallengeHandler =
             var call = execute(request)
             val attempts = request.attributes.getOrNull(ChallengeAttemptsKey) ?: 0U
 
-            val detail = call.response.asRequiredPresentationChallenge()
-            if (detail != null && attempts < pluginConfig.maxAttempts) {
-                val url = detail.authorizationRequestUrl
+            val url = call.response.requiredPresentationUrl()
+            if (url != null && attempts < pluginConfig.maxAttempts) {
+                if (!namesAllowedVerifier(url, pluginConfig.verifierHosts + request.url.host)) {
+                    log.warn("ignoring presentation challenge from '{}': it names a verifier that is not allowed", request.url.host)
+                    return@intercept call
+                }
                 log.debug(
                     "resolving credential presentation challenge for '{}' (attempt {}/{})",
                     url,
@@ -108,7 +111,32 @@ val ChallengeHandler =
         }
     }
 
-private suspend fun HttpResponse.asRequiredPresentationChallenge(): ProblemDetail.RequiredPresentation? {
+private suspend fun HttpResponse.requiredPresentationUrl(): String? {
     if (status != HttpStatusCode.Forbidden) return null
-    return runCatching { body<ProblemDetail.RequiredPresentation>() }.getOrNull()
+    val problem = runCatching { body<JsonNode>() }.getOrNull() ?: return null
+    if (problem.path("type").textValue() != ProblemDetail.RequiredPresentation.TYPE) return null
+    return problem.path("authorizationRequestUrl").textValue()
+}
+
+/**
+ * The wallet fetches the request from, and sends the presentation to, wherever the authorization
+ * request says. A challenge is therefore only followed if all of these locations are on [hosts].
+ */
+private fun namesAllowedVerifier(
+    authorizationRequestUrl: String,
+    hosts: Set<String>,
+): Boolean {
+    val parameters = parseQueryString(authorizationRequestUrl.substringAfter('?', ""))
+    val targets = listOf("request_uri", "response_uri", "redirect_uri").mapNotNull { parameters[it] }
+    return targets.isNotEmpty() && targets.all { isOnHosts(it, hosts) }
+}
+
+private fun isOnHosts(
+    target: String,
+    hosts: Set<String>,
+): Boolean {
+    // Rejects what a wallet might parse to a different host than we do.
+    if ('@' in target || '\\' in target) return false
+    val url = runCatching { Url(target) }.getOrNull() ?: return false
+    return url.protocol.name in setOf("http", "https") && hosts.any { it.equals(url.host, ignoreCase = true) }
 }
