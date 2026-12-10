@@ -4,65 +4,48 @@ services:
     image: waltid/verifier-api2:${VERIFIER2_TAG:?set VERIFIER2_TAG in .env}
     restart: unless-stopped
     ports:
-      - "7004:7004"
+      - "127.0.0.1:7004:7004"
     volumes:
       - ./config/verifier2:/waltid-verifier-api2/config:ro
+    extra_hosts: &connector-on-host
+      # The tests run the connector on the host; the verifier fetches status lists from it.
+      - "host.docker.internal:host-gateway"
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:7004/swagger >/dev/null || exit 1"]
-      interval: 5s
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:7004/livez"]
+      interval: 2s
       timeout: 5s
-      retries: 30
-      start_period: 20s
+      retries: 60
 
   issuer2:
     image: waltid/issuer-api2:${ISSUER2_TAG:?set ISSUER2_TAG in .env}
     restart: unless-stopped
     ports:
-      - "7005:7005"
+      - "127.0.0.1:7005:7005"
     volumes:
       - ./config/issuer2:/waltid-issuer-api2/config:ro
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:7005/swagger >/dev/null || exit 1"]
-      interval: 5s
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:7005/livez"]
+      interval: 2s
       timeout: 5s
-      retries: 30
-      start_period: 20s
+      retries: 60
 
   wallet2:
     image: waltid/wallet-api2:${WALLET2_TAG:?set WALLET2_TAG in .env}
     restart: unless-stopped
     ports:
-      - "7006:7006"
+      - "127.0.0.1:7006:7006"
     volumes:
       - ./config/wallet2:/waltid-wallet-api2/config:ro
     environment:
       # Documented override for wallet-service.conf's publicBaseUrl.
       WALLET_PUBLIC_BASE_URL: http://wallet2:7006
+    # The wallet presents to the connector's verifier proxy.
+    extra_hosts: *connector-on-host
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:7006/swagger >/dev/null || exit 1"]
-      interval: 5s
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:7006/livez"]
+      interval: 2s
       timeout: 5s
-      retries: 30
-      start_period: 20s
-
-  seed:
-    image: alpine/curl:latest
-    profiles: ["seed"]
-    depends_on:
-      verifier2:
-        condition: service_healthy
-      issuer2:
-        condition: service_healthy
-      wallet2:
-        condition: service_healthy
-    volumes:
-      - ./seed:/seed
-    environment:
-      ISSUER_URL: http://issuer2:7005
-      WALLET_URL: http://wallet2:7006
-      VERIFIER_URL: http://verifier2:7004
-      PROFILE_ID: ${PROFILE_ID:-securityCertificationSdJwt}
-    entrypoint: ["/bin/sh", "/seed/seed.sh"]
+      retries: 60
 
 networks:
   default:
