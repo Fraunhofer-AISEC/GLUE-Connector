@@ -67,8 +67,9 @@ internal class DefaultVerifierManager(
 
         // Naming policies replaces the verifier's default, so the signature check is listed as well.
         // Expiry, not-before and status pass for credentials that carry no such claim.
+        // The objects are added as a list: a JsonNode is itself an Iterable, so `+ node` would add its values instead.
         val sent =
-            SIMPLE_POLICIES.map(JsonNodeFactory.instance::textNode) + key.issuers.toPolicy() + statusPolicy()
+            SIMPLE_POLICIES.map(JsonNodeFactory.instance::textNode) + listOf(key.issuers.toPolicy(), statusPolicy())
         val policies = WaltPolicies(sent)
         val setup =
             WaltSessionSetup(
