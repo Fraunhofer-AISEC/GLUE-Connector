@@ -102,7 +102,7 @@ suspend fun ApplicationCall.challenge(
     when {
         session.isVerified && unbound -> {
             log.warn("session '{}' for client '{}' presented credentials not bound to '{}'", session.id, principal.did, holder)
-            manager.forgetSession(principal.did, ray, query, issuers)
+            manager.forgetSession(principal.did, ray, query, issuers, session.id)
             throw VerificationChallengeException.PresentationFailed(session, ray)
         }
 
@@ -113,7 +113,7 @@ suspend fun ApplicationCall.challenge(
 
         session.attempted && !session.reattemptable -> {
             log.warn("session '{}' for client '{}' failed and is not reattemptable", session.id, principal.did)
-            manager.forgetSession(principal.did, ray, query, issuers)
+            manager.forgetSession(principal.did, ray, query, issuers, session.id)
             throw VerificationChallengeException.PresentationFailed(session, ray)
         }
 

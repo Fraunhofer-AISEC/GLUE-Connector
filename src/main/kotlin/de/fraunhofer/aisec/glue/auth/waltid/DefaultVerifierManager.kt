@@ -112,8 +112,9 @@ internal class DefaultVerifierManager(
         ray: ChallengeRay,
         query: Query,
         issuers: IssuerTrust,
+        sessionId: String,
     ) {
-        synchronized(lookupCache) { lookupCache.remove(SessionKey(did, ray, query, issuers)) }
+        synchronized(lookupCache) { lookupCache.remove(SessionKey(did, ray, query, issuers), sessionId) }
     }
 
     private suspend fun fetchSessionById(sessionId: String): WaltSessionInfo? {

@@ -33,13 +33,15 @@ interface VerifierManager {
     ): WaltSessionInfo
 
     /**
-     * Forgets the current session of a given DID with associated ray information,
-     * so that the next challenge creates a new one.
+     * Forgets the session [sessionId] of a given DID with associated ray information,
+     * so that the next challenge creates a new one. Does nothing if the current session
+     * is a different one, as it has been replaced in the meantime.
      */
     fun forgetSession(
         did: String,
         ray: ChallengeRay,
         query: Query,
         issuers: IssuerTrust,
+        sessionId: String,
     )
 }
