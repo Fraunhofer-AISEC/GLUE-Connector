@@ -65,8 +65,10 @@ internal class DefaultVerifierManager(
         log.info("creating verification session for client '{}'.", key.did)
 
         // Naming policies replaces the verifier's default, so the signature check is listed as well.
-        val issuerPolicy = key.issuers.toPolicy()
-        val policies = WaltPolicies(listOf(JsonNodeFactory.instance.textNode(SIGNATURE_POLICY), issuerPolicy))
+        // Expiry, not-before and status pass for credentials that carry no such claim.
+        val sent =
+            SIMPLE_POLICIES.map(JsonNodeFactory.instance::textNode) + key.issuers.toPolicy() + statusPolicy()
+        val policies = WaltPolicies(sent)
         val setup =
             WaltSessionSetup(
                 urlConfig =
@@ -88,11 +90,15 @@ internal class DefaultVerifierManager(
         val session = fetchSessionById(sessionId)
 
         if (session != null) {
-            // Fail closed if the verifier dropped the issuer policy, as it then accepts any issuer.
-            val applied = session.policies?.credentialPolicies.orEmpty()
-            check(applied.any { it.path(POLICY) == issuerPolicy.path(POLICY) }) {
-                "verifier did not apply the issuer policy to session '$sessionId'"
-            }
+            // Fail closed if the verifier dropped a policy, as it then accepts e.g. any issuer or expired credentials.
+            val applied =
+                session.policies
+                    ?.credentialPolicies
+                    .orEmpty()
+                    .map { it.policyId() }
+                    .toSet()
+            val missing = sent.map { it.policyId() } - applied
+            check(missing.isEmpty()) { "verifier did not apply policies $missing to session '$sessionId'" }
             synchronized(lookupCache) { lookupCache[key] = sessionId }
             return session
         } else {
@@ -151,6 +157,17 @@ internal class DefaultVerifierManager(
             }
         }
 
+    private fun statusPolicy(): JsonNode =
+        JsonNodeFactory.instance.objectNode().apply {
+            put(POLICY, "credential-status")
+            putObject("argument").apply {
+                put("discriminator", "ietf")
+                put("value", 0)
+            }
+        }
+
+    private fun JsonNode.policyId(): String = if (isTextual) asText() else path(POLICY).asText()
+
     private data class SessionKey(
         val did: String,
         val ray: ChallengeRay,
@@ -160,7 +177,7 @@ internal class DefaultVerifierManager(
 
     private companion object {
         const val POLICY = "policy"
-        const val SIGNATURE_POLICY = "signature"
+        val SIMPLE_POLICIES = listOf("signature", "expiration", "not-before")
         const val MAX_CACHED_SESSIONS = 10_000
         const val LOCK_STRIPES = 64
     }
