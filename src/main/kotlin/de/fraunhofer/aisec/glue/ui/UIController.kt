@@ -24,7 +24,6 @@ import de.fraunhofer.aisec.glue.config.ConnectorConfig
 import de.fraunhofer.aisec.glue.controllers.Controller
 import de.fraunhofer.aisec.glue.pipeline.PipelineManager
 import de.fraunhofer.aisec.glue.pipeline.atls.AtlsConfig
-import de.fraunhofer.aisec.glue.pipeline.docker.DockerBackend
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.network.sockets.*
 import io.ktor.server.routing.*
@@ -128,6 +127,6 @@ private fun systemInfo(configManager: ConfigManager): SystemInfo {
                 proxyImage = atls.proxyContainer,
                 proxyHash = atls.proxyHash,
             ),
-        docker = SystemInfo.Docker(publicHostname = configManager.getConfig(DockerBackend::DockerConfig).publicHostname),
+        docker = SystemInfo.Docker(publicHostname = connector.pipelineHost),
     )
 }
